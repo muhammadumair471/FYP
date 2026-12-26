@@ -1,7 +1,9 @@
+import csv
+from io import StringIO
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 
 from app.expenses import schemas as s
 from app.expenses.service import Ledger
@@ -56,3 +58,35 @@ def fleet_profit(
     company_id: UUID, svc: Service, params: Annotated[s.FleetFilter, Query()]
 ) -> s.FleetProfit:
     return Ledger(svc, company_id, owner=True).fleet(params)
+
+
+@router.get(
+    "/fleet/profit.csv",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {}}}},
+)
+def export_profit(
+    company_id: UUID, svc: Service, params: Annotated[s.FleetFilter, Query()]
+) -> Response:
+    """Finalized trips by PKT delivery date. Narrow the range above 10,000 rows."""
+    rows = Ledger(svc, company_id, owner=True).export_rows(params)
+    output = StringIO(newline="")
+    writer = csv.writer(output)
+    # Only typed identifiers, dates and decimal amounts. No free-form fields.
+    writer.writerow(
+        [
+            "company_id",
+            "trip_id",
+            "delivered_pkt",
+            "revenue_pkr",
+            "approved_expenses_pkr",
+            "net_profit_pkr",
+        ]
+    )
+    for trip_id, day, revenue, costs, profit in rows:
+        writer.writerow([company_id, trip_id, day, revenue, costs, profit])
+    return Response(
+        output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="fleet-profit.csv"'},
+    )

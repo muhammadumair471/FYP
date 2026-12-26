@@ -13,7 +13,7 @@ import { Scope, useFleet, Metrics, label, short } from "./shared";
 import { Team, CompanyForm } from "./Team";
 import Assets from "./Assets";
 import { Board, Trip } from "./Dispatch";
-import { Expenses, Reports } from "./Finance";
+import { Expenses, Reports, FinalTotals } from "./Finance";
 import "../customer/portal.css";
 import "./fleet.css";
 
@@ -54,7 +54,7 @@ function Panel({ group, title, page, id }) {
     const company = await get(base, signal);
     if (company.id !== cid) throw Error("Company mismatch");
     const paths = {
-      overview: ["vehicles", "drivers", "trips", "jobs"],
+      overview: [],
       vehicles: ["vehicles"],
       drivers: owner ? ["drivers", "members"] : ["drivers"],
       trips: id
@@ -93,10 +93,6 @@ function Panel({ group, title, page, id }) {
         }),
         all(path + "/events", signal).then((rows) => (data.events = rows)),
       );
-      if (owner)
-        requests.push(
-          get(path + "/profit", signal).then((r) => (data.report = r)),
-        );
     }
     await Promise.all(requests);
     return { ...data, company };
@@ -144,47 +140,22 @@ function Panel({ group, title, page, id }) {
   );
 }
 function Overview() {
-  const { company, vehicles, drivers, trips, jobs, owner, root } = useFleet();
-  const ready = (rows) =>
-    rows.filter((r) => r.status === "available").length + " / " + rows.length;
-  const open = trips
-    .filter((t) => !["delivered", "cancelled", "closed"].includes(t.status))
-    .sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at));
-  const counts = new Map();
-  for (const t of trips) counts.set(t.status, (counts.get(t.status) || 0) + 1);
+  const { company, owner, root, base } = useFleet();
   return (
     <>
-      <Metrics
-        rows={[
-          ["Available vehicles", ready(vehicles)],
-          ["Available drivers", ready(drivers)],
-          ["Open jobs", jobs.filter((j) => j.status === "open").length],
-          ["Active trips", open.length],
-        ]}
-      />
+      <h2>Operations · current snapshot</h2>
+      <div className="fl-snapshot">
+        <Snapshot name="vehicles" title="Available trucks" />
+        <Snapshot name="drivers" title="Available drivers" />
+        <Snapshot name="jobs" title="Pending loads" />
+        <Schedule root={root} />
+      </div>
       <p>
-        Availability reflects recorded status. Dispatch checks service dates and
-        reservations.
+        Availability uses recorded status. Dispatch checks dates and
+        reservations. Pending loads count open internal jobs.
       </p>
-      <div className="cp-grid">
-        <section className="cp-box">
-          <h2>Trip status · {trips.length}</h2>
-          {!trips.length ? (
-            <Empty>No trips yet</Empty>
-          ) : (
-            [...counts].map(([state, n]) => (
-              <div key={state} className="fl-bar">
-                <span>{label(state)}</span>
-                <progress
-                  max={trips.length}
-                  value={n}
-                  aria-label={label(state)}
-                />
-                <b>{n}</b>
-              </div>
-            ))
-          )}
-        </section>
+      {owner && <FinalTotals base={base} query="" />}
+      <div>
         <section className="cp-box">
           <h2>Company profile</h2>
           <p>
@@ -200,12 +171,86 @@ function Overview() {
           {owner && <CompanyForm company={company} />}
         </section>
       </div>
-      <div className="cp-between">
-        <h2>Active schedule</h2>
-        <Link to={root + "/trips"}>Dispatch board →</Link>
-      </div>
-      {open.length ? (
+    </>
+  );
+}
+
+function useSnapshot(name) {
+  const { base, company } = useFleet();
+  return useData(
+    async (signal) => {
+      const rows = await all(base + "/" + name, signal);
+      if (rows.some((row) => row.company_id && row.company_id !== company.id))
+        throw Error("Scope mismatch");
+      return rows;
+    },
+    base + "/" + name,
+  );
+}
+
+function Snapshot({ name, title }) {
+  const { value, notice } = useSnapshot(name);
+  const jobs = name === "jobs";
+  const count = value?.filter(
+    (r) => r.status === (jobs ? "open" : "available"),
+  ).length;
+  return notice ? (
+    <section>
+      <h3>{title}</h3>
+      {notice}
+    </section>
+  ) : (
+    <Metrics rows={[[title, jobs ? count : count + " / " + value.length]]} />
+  );
+}
+
+function Schedule({ root }) {
+  const { value: trips, notice } = useSnapshot("trips");
+  if (notice)
+    return (
+      <section className="fl-schedule">
+        <h3>Trip status</h3>
+        {notice}
+      </section>
+    );
+  const open = trips
+    .filter((t) => !["delivered", "cancelled", "closed"].includes(t.status))
+    .sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at));
+  const completed = trips.filter((t) =>
+    ["delivered", "closed"].includes(t.status),
+  );
+  const counts = new Map();
+  for (const t of trips) counts.set(t.status, (counts.get(t.status) || 0) + 1);
+  return (
+    <section className="fl-schedule">
+      <Metrics
+        rows={[
+          ["Active trips", open.length],
+          ["Completed trips · all time", completed.length],
+        ]}
+      />
+      <div className="cp-grid">
         <div className="cp-box">
+          <h2>Trip status · {trips.length}</h2>
+          {!trips.length && <Empty>No trips yet</Empty>}
+          {[...counts].map(([state, n]) => (
+            <div key={state} className="fl-bar">
+              <span>{label(state)}</span>
+              <progress
+                max={trips.length}
+                value={n}
+                aria-label={label(state)}
+              />
+              <b>{n}</b>
+            </div>
+          ))}
+        </div>
+        <div className="cp-box">
+          <div className="cp-between">
+            <h2>Active schedule</h2>
+            <Link to={root + "/trips"}>Dispatch board →</Link>
+          </div>
+          {!open.length && <Empty>No active trips</Empty>}
           {open.slice(0, 5).map((t) => (
             <Link key={t.id} to={root + "/trips/" + t.id} className="cp-row">
               <b>
@@ -215,9 +260,7 @@ function Overview() {
             </Link>
           ))}
         </div>
-      ) : (
-        <Empty>No active trips</Empty>
-      )}
-    </>
+      </div>
+    </section>
   );
 }

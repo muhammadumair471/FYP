@@ -208,3 +208,77 @@ test("load cancellation requires confirmation and a reason", async ({
   await expect(page).toHaveURL(root + "/loads");
   expect(count).toBe(1);
 });
+
+test("road preview validates provider geometry and survives service failures", async ({
+  page,
+  sessionMock,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  let attempts = 0;
+  await start(page, sessionMock, (path, req, send) => {
+    if (path !== "/routes/estimate") return false;
+    expect(req.postDataJSON()).toEqual({
+      origin: { location_id: "a" },
+      destination: { location_id: "b" },
+      geometry: true,
+    });
+    attempts++;
+    // Entire provider response is synthetic.
+    const json = {
+      status: "available",
+      provider: "osrm",
+      city_level: true,
+      distance_m: 1234,
+      duration_s: 600,
+      geometry: {
+        type: "LineString",
+        coordinates: [
+          [74, 31],
+          [73, attempts === 2 ? 95 : 31.5],
+          [72, 32],
+        ],
+      },
+    };
+    send(json, attempts === 1 ? 503 : 200);
+    return true;
+  });
+  await page.goto(root + "/loads/shipment");
+  const toggle = page.getByRole("button", { name: "Show road route" });
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  const graph = page.getByRole("img", { name: /OSRM road/ });
+  const retry = page.getByRole("button", { name: "Retry route" });
+  await expect(retry).toBeVisible();
+  await expect(graph).toHaveCount(0);
+  await expect(page.getByText("Fictional crates")).toBeVisible();
+  await retry.click();
+  await expect.poll(() => attempts).toBe(2);
+  await expect(retry).toBeVisible();
+  await expect(graph).toHaveCount(0);
+  await retry.click();
+  await expect(graph).toBeVisible();
+  await expect(page.getByText(/Estimated road route/)).toContainText("1.23 km");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+  await page.getByRole("button", { name: "Hide route" }).click();
+  await expect(graph).toHaveCount(0);
+});
+test("invalid coordinates never reach routing", async ({
+  page,
+  sessionMock,
+}) => {
+  let requests = 0;
+  await start(page, sessionMock, (path, req, send) => {
+    if (path === "/routes/estimate") requests++;
+    if (path !== "/loads/shipment") return false;
+    send({ ...load, pickup_coordinates: { lat: 91, lon: 74 } });
+    return true;
+  });
+  await page.goto(root + "/loads/shipment");
+  await expect(page.getByText(/Road map unavailable/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Show road route" }),
+  ).toHaveCount(0);
+  expect(requests).toBe(0);
+});

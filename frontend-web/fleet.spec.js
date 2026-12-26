@@ -129,7 +129,7 @@ test("dispatcher can reserve and record costs but cannot manage a company", asyn
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const calls = await setup(page, sessionMock, "dispatcher");
-  await expect(page.locator(".fl-metrics")).toContainText("2 / 2");
+  await expect(page.locator(".fl-snapshot")).toContainText("2 / 2");
   await expect(page.getByText("Edit company")).toHaveCount(0);
   const nav = page.getByLabel("Fleet navigation");
   await expect(nav.getByText("Team members")).toHaveCount(0);
@@ -216,4 +216,90 @@ test("driver cannot enter either staff workspace", async ({
     await expect(page.getByRole("alert")).toContainText("unavailable");
   }
   expect(calls).toHaveLength(0);
+});
+
+test("owner exports only applied delivery dates and can retry failed downloads", async ({
+  page,
+  sessionMock,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await setup(page, sessionMock, "owner");
+  let attempts = 0;
+  await page.route("**/companies/firm/fleet/profit**", (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith(".csv")) {
+      expect(url.search).toBe("?from=2030-01-01&to=2030-01-31");
+      expect(route.request().headers().authorization).toBeTruthy();
+      if (++attempts === 1) return route.fulfill({ status: 403 });
+      return route.fulfill({
+        contentType: "text/csv",
+        body: "trip_id,net_profit_pkr\r\ndemo,0.90",
+      });
+    }
+    return route.fulfill({
+      json: {
+        finalized_count: 1,
+        incomplete_count: 2,
+        expenses_pkr: "0.35",
+        profit_pkr: "0.90",
+        revenue_pkr: "1.25",
+        margin_percent: "72.00",
+      },
+    });
+  });
+  await page.getByLabel("Fleet navigation").getByText("Reports").click();
+  await page.getByLabel("Delivered from").fill("2030-01-01");
+  await page.getByLabel("Delivered through").fill("2030-01-31");
+  await page.getByRole("button", { name: "Apply dates" }).click();
+  await expect(
+    page.getByRole("heading", { name: /2030-01-01 to 2030-01-31/ }),
+  ).toBeVisible();
+  const button = page.getByRole("button", { name: /Export finalized/ });
+  await button.click();
+  await expect(page.getByText(/CSV unavailable/)).toBeVisible();
+  const download = page.waitForEvent("download");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  expect((await download).suggestedFilename()).toBe("fleet-profit-firm.csv");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
+});
+test("operations remain usable when job and financial APIs fail", async ({
+  page,
+  sessionMock,
+}) => {
+  await setup(page, sessionMock, "owner");
+  await expect(page.getByText("Edit company")).toBeVisible();
+  await page.route("**/companies/firm/jobs**", (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  await page.route("**/companies/firm/fleet/profit**", (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Retry", exact: true }),
+  ).toHaveCount(2);
+  await expect(page.getByText("Available trucks")).toBeVisible();
+  await expect(page.getByText("Active trips")).toBeVisible();
+  await expect(page.getByText("Edit company")).toBeVisible();
+});
+
+test("a failed trip profit request does not disable assignment", async ({
+  page,
+  sessionMock,
+}) => {
+  await setup(page, sessionMock, "owner");
+  await page.route("**/companies/firm/trips/run/profit", (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  await page.getByLabel("Fleet navigation").getByText("Dispatch board").click();
+  await page.getByText(/Details →/).click();
+  await expect(
+    page.getByRole("button", { name: "Retry", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Assign resources" }),
+  ).toBeEnabled();
 });

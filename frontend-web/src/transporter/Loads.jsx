@@ -1,3 +1,4 @@
+import RoadMap from "../components/RoadMap";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { pk, Seed, RouteName, useData, problem } from "../customer/shared";
@@ -106,17 +107,7 @@ export function Shipment({ load, id, detail = false }) {
           {dims.length} × {dims.width} × {dims.height} cm
         </p>
       )}
-      {detail &&
-        ["pickup", "destination"].map((k) => {
-          const area = load[k + "_area"];
-          return (
-            area && (
-              <p key={k}>
-                Approximate {k} area · {area.lat}, {area.lon}
-              </p>
-            )
-          );
-        })}
+      {detail && <RoadMap load={load} publicOnly />}
       <p>Load #{id.slice(0, 8)}</p>
     </div>
   );

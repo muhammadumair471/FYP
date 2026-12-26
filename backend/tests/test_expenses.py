@@ -1,7 +1,9 @@
 """All amounts, identities and receipt hashes here are fictional."""
 
 import asyncio
+import csv
 from datetime import date, timedelta
+from io import StringIO
 from uuid import uuid4
 
 from trip_case import TripCase
@@ -255,3 +257,49 @@ class ExpenseTests(TripCase):
         self.assertEqual(p["expenses_pkr"], "0.00")
         self.assertEqual(p["margin_percent"], "100.00")
         await self.call(self.customer, "GET", self.trip + "/profit", 404)
+
+    async def test_final_csv_scope_and_filters(self):
+        url = self.root + "/fleet/profit.csv"
+
+        async def export(query=""):
+            r = await self.client.get(
+                url + query, headers={"Authorization": "Bearer " + self.owner}
+            )
+            self.assertEqual(r.status_code, 200)
+            self.assertIn("text/csv", r.headers["content-type"])
+            self.assertIn("no-store", r.headers["cache-control"])
+            return list(csv.DictReader(StringIO(r.text)))
+
+        await self.approve(await self.submit())
+        await self.deliver()
+        self.assertEqual(await export(), [])
+        for action in ("/certify", "/close"):
+            await self.call(self.owner, "POST", self.trip + action, 200)
+        rows = await export("?driver_id=" + self.did)
+        self.assertEqual(len(rows), 1)
+        day = rows[0]["delivered_pkt"]
+        self.assertEqual(
+            rows,
+            [
+                {
+                    "company_id": self.root.split("/")[-1],
+                    "trip_id": self.trip.split("/")[-1],
+                    "delivered_pkt": day,
+                    "revenue_pkr": "100.00",
+                    "approved_expenses_pkr": "20.10",
+                    "net_profit_pkr": "79.90",
+                }
+            ],
+        )
+        self.assertEqual(await export("?from=" + day + "&to=" + day), rows)
+        self.assertEqual(await export("?to=2000-01-01"), [])
+        await self.call(self.owner, "GET", url + "?from=2031-01-01&to=2030-01-01", 422)
+        dispatcher, _ = await self.staff(False)
+        other, _, _ = await self.transporter(company=True)
+        for actor, code in (
+            (dispatcher, 403),
+            (self.driver, 403),
+            (other, 404),
+            (self.customer, 404),
+        ):
+            await self.call(actor, "GET", url, code)

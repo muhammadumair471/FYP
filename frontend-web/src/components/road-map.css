@@ -1,0 +1,32 @@
+.road-map {
+  margin-block: 12px;
+  min-width: 0;
+}
+.road-map button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.road-map figure {
+  margin: 10px 0;
+  background: white;
+  padding: 16px;
+  border: 1px solid #dce4eb;
+  border-radius: 16px;
+}
+.road-map svg[role="img"] {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  margin: 12px 0;
+  border-radius: 12px;
+  background:
+    radial-gradient(#b7d6d0 1px, transparent 1px) 0 0 / 16px 16px,
+    #eff8f6;
+}
+.road-map :focus-visible,
+.fleet :focus-visible {
+  outline: 3px solid #1267a0;
+  outline-offset: 3px;
+}

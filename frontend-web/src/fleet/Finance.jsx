@@ -1,3 +1,4 @@
+import { api } from "../services/api";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Empty, get, pk, useData } from "../customer/shared";
@@ -168,7 +169,7 @@ function Figures({ report: r }) {
     <Metrics
       rows={[
         ["Revenue", pkr(r.revenue_pkr)],
-        ["Expenses", pkr(r.expenses_pkr)],
+        ["Recorded expenses", pkr(r.expenses_pkr)],
         ["Net profit", pkr(r.net_profit_pkr ?? r.profit_pkr)],
         [
           "Margin",
@@ -179,8 +180,19 @@ function Figures({ report: r }) {
   );
 }
 export function TripReport() {
-  const { report: r, trip } = useFleet(),
+  const { base, trip } = useFleet(),
     path = "/trips/" + trip.id;
+  const { value: r, notice } = useData(
+    (signal) => get(base + path + "/profit", signal),
+    base + path,
+  );
+  if (notice)
+    return (
+      <section>
+        <h2>Trip profit</h2>
+        {notice}
+      </section>
+    );
   return (
     <section>
       <h2>
@@ -234,10 +246,6 @@ export function Reports() {
   const { base } = useFleet();
   const [query, set] = useState("");
   const [invalid, mark] = useState(false);
-  const { value: r, notice } = useData(
-    (signal) => get(base + "/fleet/profit" + query, signal),
-    query,
-  );
   return (
     <>
       <form
@@ -270,16 +278,74 @@ export function Reports() {
         {invalid && <p role="alert">End date must be on or after the start.</p>}
         <button className="btn mt-4">Apply dates</button>
       </form>
+      <FinalTotals key={query} base={base} query={query} canExport={!invalid} />
+    </>
+  );
+}
+
+export function FinalTotals({ base, query, canExport = false }) {
+  const { value: r, notice } = useData(
+    (signal) => get(base + "/fleet/profit" + query, signal),
+    base + query,
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const dates = new URLSearchParams(query);
+  async function download() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await api.get(base + "/fleet/profit.csv" + query, {
+        responseType: "blob",
+      });
+      if (!response.data.type.startsWith("text/csv")) throw Error();
+      const url = URL.createObjectURL(response.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fleet-profit-" + base.split("/").at(-1) + ".csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (e) {
+      setError(
+        e.response?.status === 409
+          ? "Over 10,000 trips. Choose a shorter date range."
+          : "CSV unavailable. Check access and retry.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="fl-results" aria-label="Final fleet actuals">
+      <h2>
+        Final actuals ·{" "}
+        {query && dates.size
+          ? (dates.get("from") || "Earliest") +
+            " to " +
+            (dates.get("to") || "Latest") +
+            " (PKT)"
+          : "All delivery dates (PKT)"}
+      </h2>
       {notice || (
         <>
-          <h2>Final actuals · {r.finalized_count} closed trips</h2>
-          <p>
-            Only closed and certified work contributes to totals.{" "}
-            {r.incomplete_count} delivered trips excluded.
+          <p role="status">
+            {r.finalized_count} closed and certified trips ·{" "}
+            {r.incomplete_count} other delivered trips excluded. Only approved
+            expenses count.
           </p>
           <Figures report={r} />
+          {canExport && (
+            <button
+              className="btn"
+              disabled={busy || !r.finalized_count}
+              onClick={download}
+            >
+              {busy ? "Preparing CSV…" : "Export finalized trips (CSV)"}
+            </button>
+          )}
+          {error && <p role="alert">{error}</p>}
         </>
       )}
-    </>
+    </section>
   );
 }

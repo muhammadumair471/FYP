@@ -1,3 +1,4 @@
+import RoadMap from "../components/RoadMap";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ShieldCheck, RefreshCw } from "lucide-react";
@@ -60,6 +61,7 @@ function Heading({ title, load, catalog, reload, id, status }) {
         <Seed id={id} />
         <Badge state={status} />
       </div>
+      <RoadMap load={load} />
     </>
   );
 }
@@ -92,14 +94,8 @@ export function LoadDetail({ catalog }) {
       <section className="cp-box">
         <dl className="cp-grid">
           {Object.entries({
-            Pickup:
-              l.pickup_address ||
-              (l.pickup_coordinates &&
-                Object.values(l.pickup_coordinates).join(", ")),
-            Destination:
-              l.destination_address ||
-              (l.destination_coordinates &&
-                Object.values(l.destination_coordinates).join(", ")),
+            Pickup: l.pickup_address,
+            Destination: l.destination_address,
             "Pickup from": pk(l.pickup_start),
             "Pickup until": pk(l.pickup_end),
             Goods: l.goods_type,

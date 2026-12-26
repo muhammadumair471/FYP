@@ -1,3 +1,4 @@
+import RoadMap from "../components/RoadMap";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Empty, Badge, pk, RouteName } from "../customer/shared";
@@ -267,6 +268,7 @@ export function Trip() {
         {job ? (
           <>
             <RouteName load={job} catalog={catalog} />
+            <RoadMap load={job} />
             <p>
               {job.goods_type} · {job.weight_kg} kg ·{" "}
               {catalog.categories.find((c) => c.id === job.category_id)?.label}

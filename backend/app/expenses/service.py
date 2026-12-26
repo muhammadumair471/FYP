@@ -163,7 +163,7 @@ class Ledger:
             warnings=warnings,
         )
 
-    def fleet(self, params):
+    def _delivered_costs(self, params):
         # Aggregate expenses before summing revenue. EXISTS avoids multiplying totals on reassignment.
         sql = """
         WITH delivered AS (
@@ -186,7 +186,7 @@ class Ledger:
             )
         sql += """
         ), per_trip AS (
-          SELECT d.id,d.revenue_pkr,coalesce(sum(e.amount_pkr) FILTER(WHERE e.status='approved'),0.00) AS costs,
+          SELECT d.id,d.delivered_at::date AS delivery_date,d.revenue_pkr,coalesce(sum(e.amount_pkr) FILTER(WHERE e.status='approved'),0.00) AS costs,
            d.status='closed' AND d.certified_at IS NOT NULL AND d.revenue_pkr IS NOT NULL
            AND count(*) FILTER(WHERE e.status='pending')=0 AS finalized
           FROM delivered d LEFT JOIN dispatch.expenses e ON e.company_id=:cid AND e.trip_id=d.id WHERE true
@@ -196,8 +196,25 @@ class Ledger:
         if "to" in values:
             sql += " AND d.delivered_at::date<=:to"
         sql += """
-          GROUP BY d.id,d.revenue_pkr,d.status,d.certified_at
+          GROUP BY d.id,d.delivered_at,d.revenue_pkr,d.status,d.certified_at
         )
+        """
+        return sql, values
+
+    def export_rows(self, params):
+        sql, values = self._delivered_costs(params)
+        sql += """
+        SELECT id,delivery_date,revenue_pkr,costs,revenue_pkr-costs AS profit
+        FROM per_trip WHERE finalized ORDER BY delivery_date,id LIMIT 10001
+        """
+        rows = self.db.execute(text(sql), values).all()
+        if len(rows) > 10000:
+            raise HTTPException(409)
+        return rows
+
+    def fleet(self, params):
+        sql, values = self._delivered_costs(params)
+        sql += """
         SELECT count(*) FILTER(WHERE finalized) AS finalized_count,
           count(*) FILTER(WHERE NOT finalized) AS incomplete_count,
           sum(revenue_pkr) FILTER(WHERE finalized) AS revenue_pkr,
