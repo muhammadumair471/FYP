@@ -6,6 +6,10 @@ BS Computer Science final year project for freight transportation in Pakistan.
 
 Dispatch AI connects customers and carriers through a freight marketplace. A customer posts a shipment, compares offers and accepts one to create a booking. The planned private fleet workspace lets each company assign its own trucks and drivers, track trips and expenses, and evaluate profitability.
 
+## Container setup
+
+[Docker Compose, migrations and production checklist](docs/DEPLOYMENT.md) · [Expo builds](mobile-app/BUILD.md)
+
 ## Current status
 
 [Road estimates](backend/ROUTING.md) use an optional OSRM server for authenticated coordinate and city requests. Smart matching can opt in separately.

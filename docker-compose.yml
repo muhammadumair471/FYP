@@ -1,0 +1,70 @@
+name: dispatch-ai
+
+x-db-target: &db-target
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: dispatch_ai
+
+services:
+  db:
+    build: ./deploy/postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: dispatch_ai
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    secrets: [postgres_password, owner_password, runtime_password]
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: migration
+    environment: *db-target
+    secrets: [owner_password]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: api
+    environment:
+      <<: *db-target
+      CORS_ORIGINS: '${DISPATCH_CORS_ORIGINS:-["http://localhost:5173","http://127.0.0.1:5173"]}'
+      OSRM_BASE_URL: "${DISPATCH_OSRM_BASE_URL:-}"
+      PRICE_SOURCE: disabled
+    secrets: [runtime_password, jwt_secret]
+    ports:
+      - "${DISPATCH_BIND_IP:-127.0.0.1}:${DISPATCH_API_PORT:-18000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+
+secrets:
+  postgres_password:
+    file: ./deploy/secrets/postgres_password
+  owner_password:
+    file: ./deploy/secrets/owner_password
+  runtime_password:
+    file: ./deploy/secrets/runtime_password
+  jwt_secret:
+    file: ./deploy/secrets/jwt_secret
