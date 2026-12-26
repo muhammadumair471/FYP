@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request, Response
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.ai.price_router import router as price_router
 from app.ai.profit_router import router as optimization_router
 from app.ai.router import router as matching_router
 from app.auth.routes import router as auth_router
@@ -25,6 +26,7 @@ router.include_router(trip_router)
 router.include_router(expense_router)
 router.include_router(matching_router)
 router.include_router(optimization_router)
+router.include_router(price_router)
 router.include_router(routing_router)
 
 

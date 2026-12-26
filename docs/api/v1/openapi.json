@@ -9072,8 +9072,8 @@
           "Planning and estimates"
         ],
         "operationId": "postAiPrice-estimate",
-        "summary": "Check indicative freight estimate availability",
-        "description": "Access: Customer or Transporter. Version 1 returns 200 unavailable with no amount. Validate active route, pickup date, category and weight. No model, tariff or fallback price is assumed. Not a quote or booking.",
+        "summary": "Estimate an indicative freight price range",
+        "description": "Customer or Transporter. Active cities, category, valid future or current pickup and positive weight required. Optional pricing with explicit provenance and warnings. No guaranteed quote.",
         "x-allowed-roles": "Customer or Transporter",
         "parameters": [
           {
@@ -13949,34 +13949,121 @@
         "additionalProperties": false
       },
       "postAiPrice-estimateResponse": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "unavailable"
-            ]
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "unavailable"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "no_validated_model",
+                  "insufficient_data",
+                  "distance_unavailable",
+                  "artifact_error"
+                ]
+              },
+              "currency": {
+                "type": "string",
+                "enum": [
+                  "PKR"
+                ]
+              }
+            },
+            "required": [
+              "status",
+              "reason",
+              "currency"
+            ],
+            "additionalProperties": false
           },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "no_validated_model",
-              "insufficient_data"
-            ]
-          },
-          "currency": {
-            "type": "string",
-            "enum": [
-              "PKR"
-            ]
+          {
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "const": "estimated",
+                "title": "Status",
+                "type": "string"
+              },
+              "currency": {
+                "const": "PKR",
+                "title": "Currency",
+                "type": "string"
+              },
+              "source": {
+                "enum": [
+                  "synthetic",
+                  "historical"
+                ],
+                "title": "Source",
+                "type": "string"
+              },
+              "method": {
+                "enum": [
+                  "baseline",
+                  "forest"
+                ],
+                "title": "Method",
+                "type": "string"
+              },
+              "model_version": {
+                "title": "Model Version",
+                "type": "string"
+              },
+              "amount_pkr": {
+                "title": "Amount Pkr",
+                "type": "string"
+              },
+              "lower_pkr": {
+                "title": "Lower Pkr",
+                "type": "string"
+              },
+              "upper_pkr": {
+                "title": "Upper Pkr",
+                "type": "string"
+              },
+              "warnings": {
+                "items": {
+                  "type": "string"
+                },
+                "title": "Warnings",
+                "type": "array"
+              },
+              "distance_km": {
+                "title": "Distance Km",
+                "type": "number"
+              },
+              "distance_source": {
+                "enum": [
+                  "manual",
+                  "osrm"
+                ],
+                "title": "Distance Source",
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "currency",
+              "source",
+              "method",
+              "model_version",
+              "amount_pkr",
+              "lower_pkr",
+              "upper_pkr",
+              "warnings",
+              "distance_km",
+              "distance_source"
+            ],
+            "title": "Price",
+            "type": "object"
           }
-        },
-        "required": [
-          "status",
-          "reason",
-          "currency"
-        ],
-        "additionalProperties": false
+        ]
       },
       "postAiPrice-estimateRequest": {
         "type": "object",
@@ -14005,6 +14092,15 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "express",
+              "special"
+            ],
+            "default": "standard"
           }
         },
         "required": [

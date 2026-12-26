@@ -1,5 +1,7 @@
 # Smart Load Matching v1
 
+See [optional freight pricing](pricing/README.md) for the synthetic experiment and retraining instructions.
+
 For multiple planned trips see [Fleet profit optimization](optimization/README.md).
 
 This deterministic heuristic has no trained parameters or accuracy claim. It ranks up to 20 vehicle and driver pairs for a single planned private company trip. It supports internal jobs and confirmed marketplace bookings won by the company. Personal carriers use the separate marketplace eligibility flow. No payment, assignment or reservation is created.

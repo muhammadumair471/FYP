@@ -3067,7 +3067,7 @@ Only the requested company. Suggestions and unassigned IDs present on completed 
 
 Check indicative freight estimate availability. **Access** Customer or Transporter.
 
-Version 1 returns 200 unavailable with no amount. Validate active route, pickup date, category and weight. No model, tariff or fallback price is assumed. Not a quote or booking.
+The [optional pricing pipeline](../../../ai-engine/pricing/README.md) validates cities, pickup date, category and weight. Service defaults to standard. HTTP 200 returns unavailable without an amount or estimated with amount_pkr, lower_pkr, upper_pkr, distance_km, distance_source, currency, source, method, model_version and warnings. Synthetic results are fictional. No quote or booking is created.
 
 - **Headers beyond session** Idempotency-Key
 - **Query** None. No pagination.

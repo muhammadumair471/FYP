@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import AnyHttpUrl, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -12,6 +13,11 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8-sig",
         extra="ignore",
     )
+
+    price_source: Literal["disabled", "synthetic", "historical"] = "disabled"
+    price_method: Literal["baseline", "forest"] = "baseline"
+    price_artifact: str | None = Field(None, pattern=r"^[A-Za-z0-9_-]+\.joblib$")
+    price_sha256: str | None = Field(None, pattern="^[a-f0-9]{64}$")
 
     osrm_base_url: AnyHttpUrl | None = None
     osrm_profile: str = Field("driving", pattern=r"^[a-zA-Z0-9_-]{1,40}$")
