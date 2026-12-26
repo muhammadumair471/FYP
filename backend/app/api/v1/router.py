@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Request, Response
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.auth.routes import router as auth_router
 from app.database.session import check_database
 
 router = APIRouter()
+router.include_router(auth_router)
 
 
 @router.get("/health", tags=["Health"])
@@ -12,7 +14,11 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@router.get("/health/db", tags=["Health"], responses={503: {"description": "Database unavailable"}})
+@router.get(
+    "/health/db",
+    tags=["Health"],
+    responses={503: {"description": "Database unavailable"}},
+)
 def database_health(request: Request, response: Response) -> dict[str, str]:
     """Execute SELECT 1 with the runtime credentials. Expose no connection details."""
     response.headers["Cache-Control"] = "no-store"

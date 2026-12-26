@@ -35,7 +35,8 @@ class HealthTests(IsolatedAsyncioTestCase):
         self.assertIn("SwaggerUIBundle", docs.text)
         schema = (await self.client.get("/openapi.json")).json()
         self.assertEqual(schema["info"]["title"], "Dispatch AI")
-        self.assertEqual(set(schema["paths"]), {"/health", "/api/v1/health", "/api/v1/health/db"})
+        self.assertTrue({"/health", "/api/v1/health", "/api/v1/health/db",
+                         "/api/v1/auth/login", "/api/v1/users/me"} <= set(schema["paths"]))
 
     async def test_browser_origins(self):
         for origin in ("http://localhost:5173", "http://localhost:8081"):

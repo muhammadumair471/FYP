@@ -1,4 +1,4 @@
-"""Grant scoped reads only to the configured non-owner application login."""
+"""Grant scoped reads and authentication commands to the restricted API login."""
 
 from sqlalchemy import text
 
@@ -37,7 +37,12 @@ def main() -> None:
                 dispatch.planning_runs, dispatch.ai_recommendations, dispatch.notifications
             TO {role}
         """)
-    print("Granted catalog and tenant-scoped reads. No application writes granted.")
+        if conn.scalar(text("SELECT to_regnamespace('dispatch_auth') IS NOT NULL")):
+            conn.exec_driver_sql(f"GRANT USAGE ON SCHEMA dispatch_auth TO {role}")
+            conn.exec_driver_sql(
+                f"GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA dispatch_auth TO {role}"
+            )
+    print("Applied runtime permissions for the installed revision.")
 
 
 if __name__ == "__main__":

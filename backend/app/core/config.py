@@ -13,6 +13,7 @@ class Settings(BaseSettings):
 
     cors_origins: list[AnyHttpUrl] = []
     database_url: SecretStr | None = None
+    jwt_secret: SecretStr | None = None
 
     @field_validator("cors_origins")
     @classmethod
