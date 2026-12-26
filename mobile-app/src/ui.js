@@ -74,7 +74,8 @@ export const s = StyleSheet.create({
   },
   btn: {
     backgroundColor: "#007655",
-    minHeight: 47,
+    minHeight: 48,
+    minWidth: 48,
     paddingHorizontal: 15,
     paddingVertical: 12,
     borderRadius: 12,
@@ -98,10 +99,20 @@ export const s = StyleSheet.create({
     gap: 3,
   },
 });
-export function Button({ children, onPress, quiet, disabled, style }) {
+export function Button({
+  label,
+  selected,
+  children,
+  onPress,
+  quiet,
+  disabled,
+  style,
+}) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled, selected }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
@@ -117,7 +128,11 @@ export function Button({ children, onPress, quiet, disabled, style }) {
 }
 export const ErrorText = ({ value }) =>
   value ? (
-    <Text accessibilityRole="alert" style={s.error}>
+    <Text
+      accessibilityLiveRegion="assertive"
+      accessibilityRole="alert"
+      style={s.error}
+    >
       {value}
     </Text>
   ) : null;
@@ -140,7 +155,13 @@ export function Choice({ title, options, value, onChange }) {
   return (
     <View>
       <Text style={s.label}>{title}</Text>
-      <Pressable accessibilityRole="button" onPress={() => set(true)}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          title + ", " + (options.find(([k]) => value === k)?.[1] || "Choose")
+        }
+        onPress={() => set(true)}
+      >
         <Text style={s.input}>
           {options.find(([k]) => value === k)?.[1] || "Choose…"} ▾
         </Text>

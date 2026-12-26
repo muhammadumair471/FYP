@@ -18,7 +18,9 @@ export function client(base, token, expire) {
     if (token) headers.Authorization = "Bearer " + token;
     if (carrier) headers["X-Carrier-Id"] = carrier;
     if (key) headers["Idempotency-Key"] = key;
-    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const multipart = body instanceof FormData;
+    if (!multipart && body !== undefined)
+      headers["Content-Type"] = "application/json";
     const ctrl = new AbortController();
     const cancel = () => ctrl.abort();
     if (signal?.aborted) cancel();
@@ -28,7 +30,7 @@ export function client(base, token, expire) {
       const res = await fetch(base + path, {
         headers,
         method: key || body !== undefined ? "POST" : "GET",
-        body: JSON.stringify(body),
+        body: multipart ? body : JSON.stringify(body),
         credentials: "omit",
         signal: ctrl.signal,
       });
@@ -45,6 +47,8 @@ export function client(base, token, expire) {
               path === "/auth/register"
                 ? "This account already exists."
                 : "The record changed or already exists. Refresh and review before retrying.",
+            413: "Photo exceeds the 5 MB limit.",
+            415: "Choose a valid JPEG or PNG photo.",
             422: "Check your entries, dates and required fields.",
             429: "Too many attempts. Try again later.",
           }[res.status] || "Server error. Please retry.",
@@ -146,6 +150,12 @@ export function shipment(f) {
     !f.goods_type?.trim()
   )
     throw Error("Complete both stops, vehicle and goods details.");
+  if (
+    f.pickup_id === f.destination_id &&
+    f.pickup_address.trim().toLowerCase() ===
+      f.destination_address.trim().toLowerCase()
+  )
+    throw Error("Choose distinct pickup and delivery stops.");
   if (!/^\d{1,9}(\.\d{1,3})?$/.test(f.weight) || +f.weight <= 0)
     throw Error("Enter positive kilograms with up to three decimal places.");
   return {

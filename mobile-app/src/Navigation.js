@@ -16,6 +16,7 @@ export default function Navigation({
     [version, bump] = useState(0);
   const [catalog, save] = useState(null),
     [error, fail] = useState("");
+  const [filters, setFilters] = useState({});
   const back = () => set((x) => x.slice(0, -1));
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -55,6 +56,7 @@ export default function Navigation({
           key={c.carrier || "customer"}
           quiet={scope !== c}
           onPress={() => {
+            setFilters({});
             choose(c);
             tab("loads");
           }}
@@ -122,6 +124,8 @@ export default function Navigation({
       ) : (
         <Screens
           key={[scope.carrier, name, top.row?.id].join(":")}
+          filters={filters}
+          apply={setFilters}
           api={api}
           carrier={scope.carrier}
           catalog={catalog}
@@ -136,6 +140,7 @@ export default function Navigation({
           <Button
             key={key}
             style={{ flex: 1, paddingHorizontal: 2 }}
+            selected={stack[0] === key}
             quiet={stack[0] !== key}
             onPress={() => tab(key)}
           >

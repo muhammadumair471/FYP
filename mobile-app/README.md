@@ -61,7 +61,7 @@ Open the printed health URL in the phone browser. Expect status ok. Scan Metro's
 - App.js registers and signs in through the existing auth endpoints. SecureStore holds only the short-lived bearer token, API address and expiry. Local sign-out removes the record. Access expiry (currently 15 minutes), an API 401 or an API URL change requires login. The web refresh and revocation flow requires its secure cookie and CSRF proof. This client omits cookies and does not revoke a copied token on the server. A native refresh and revocation contract is future work.
 - src/Navigation.js handles tabs, details, role selection and Android back. Personal carriers and companies with bidding permission have distinct workspaces. Users with multiple roles can switch via Account. Fleet and administration features remain on the web.
 - src/api.mjs contains request timeouts, scoped headers, cursor pagination, idempotent retries and PKT validation. The server enforces permissions, load eligibility, capacity, reservations and offer acceptance.
-- src/Screens.js, src/Forms.js, src/Vehicles.js and src/ui.js implement the native journeys. Shipment entry uses city and address, date and time in Pakistan, and optional notes. Photo uploads, map selection, notifications, offline queues and GPS are outside this increment. Trip status shows booking events. Payments remain direct.
+- src/Screens.js, src/Forms.js, src/Vehicles.js and src/ui.js implement the native journeys. Shipment entry uses city and address, date and time in Pakistan, and optional notes. Optional shipment photos use camera or system gallery selection. Map selection, notifications, offline queues and GPS are outside this increment. Trip status shows booking events. Payments remain direct.
 - index.js, app.json, package.json and package-lock.json define startup, Expo settings and dependencies. The Android and iOS identifiers are provisional for development.
 
 ## Verification
@@ -74,7 +74,7 @@ $env:EXPO_PUBLIC_API_URL = 'https://example.invalid/api/v1'
 npx.cmd expo export --platform all --max-workers 2
 ~~~
 
-The example.invalid address is deliberately inert for bundle verification. Set the emulator or phone address again before starting development. tests/api.test.mjs uses Node's test runner and fictional inputs.
+The example.invalid address is deliberately inert for bundle verification. Set the emulator or phone address again before starting development. tests/api.test.mjs and tests/market.test.mjs use Node's test runner and fictional inputs.
 
 1. Register two fictional accounts, customer and transporter. Check wrong-password handling, cold restart within expiry, sign-out, and login after expiry.
 2. As customer, post a future load from one catalog city to another. Test invalid weight and window. Verify a published load appears and that a saved draft can be published after an interruption.
@@ -82,3 +82,16 @@ The example.invalid address is deliberately inert for bundle verification. Set t
 4. Submit a fictional PKR 1.25 quote marked fictional in notes. Verify the pickup end is excluded, delivery must be later and a second active quote is blocked. Refresh Offers.
 5. Sign in as customer, open the shipment, compare offers and confirm acceptance. Verify Trips and event history on both accounts. Check offline payment status. No money moves.
 6. With a multi-role account, switch carrier scopes. Verify no other carrier's offers or bookings are visible. Turn Wi-Fi off during a read and refresh after reconnecting. Test Android hardware Back and keyboard scrolling on a narrow screen.
+
+## Shipment and booking acceptance checklist for Android
+
+Use the physical phone setup above. Keep both the LAN API and Metro running throughout. If dependencies are already installed from an earlier checkout, run npm.cmd ci again in mobile-app before launching Expo. Test with fictional records, including non-sensitive test images.
+
+- **Customer photos.** Open Post. There should be no camera prompt on startup or when opening the form. Tap Gallery to select a single image with the system picker. Cancel and verify the form survives. Tap Camera and deny permission. Confirm the settings shortcut appears, then use Gallery instead or allow camera access. Select up to five photos and check that the sixth cannot be added. Remove a pending photo. Check preview thumbnails. The client creates JPEG copies with a longest side of at most 1,800 pixels for images with known dimensions. Each processed photo must be within 5,000,000 bytes and 12 million pixels. The API validates uploads again.
+- **Interrupted upload.** After draft creation, interrupt Wi-Fi. Do not publish until the remaining photos upload successfully. Reconnect and retry in the same form. Confirm the number of already uploaded images stays constant and the draft is published only once. A retry reuses the photo request key. If you leave the form, reopen the draft in Loads and reselect any unsent images. Pending selections live only in memory. Previously uploaded images are represented by their count. Only the customer uses the shipment image API.
+- **Transporter discovery.** On Browse, filter by pickup, destination, PKT pickup date, category and minimum/maximum kilograms. Reject an inverted range and invalid dates. Test an exact-weight match, sorting, a zero-result search and Clear all. Open a result and return with Android Back. Filters should persist until the workspace changes. Check no private description, address, photos or phone number appears. Submit a fictional quote, then inspect Offers.
+- **Compare and accept.** Use two eligible test carriers for different offers. In Loads, open the shipment and compare by price, earliest pickup or earliest delivery. Cancel confirmation once. Then accept and verify the agreed price, carrier, booking ID and direct arrangement. No payment is collected.
+- **Bookings.** On both devices open Trips, then Booking details and Trip status. Refresh after an authorized milestone. Transporters initially see confirmed, scheduled and in-transit bookings. Switch to history to include delivered and cancelled work.
+- **Accessibility.** With TalkBack and increased font size, verify selectable fields announce purpose and value, tabs announce selection and individual load buttons identify the record. Check keyboard scrolling, errors and the 48-unit minimum button size.
+
+The screens use the existing FastAPI contracts in [Loads](../backend/LOADS.md), [Offers](../backend/OFFERS.md) and [Bookings](../backend/BOOKINGS.md). src/Filters.js and src/Photos.js implement the native controls. src/market.mjs handles query construction, active booking selection, validation and upload sequencing. Expo Go uses its own permission descriptions. Custom permission text from app.json applies to a new native build.

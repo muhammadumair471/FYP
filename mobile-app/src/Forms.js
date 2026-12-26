@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Text, View } from "react-native";
 import { randomUUID } from "expo-crypto";
+import { Photos } from "./Photos";
+import { finishDraft } from "./market.mjs";
 import { writer, shipment, quote } from "./api.mjs";
 import { Button, Choice, Field, ErrorText, s, useTask } from "./ui";
 
@@ -15,9 +17,18 @@ const goods = [
   "electronics",
   "other",
 ];
-export function Form({ api, catalog, load, carrier, tab }) {
+export function Form({
+  api,
+  catalog,
+  load,
+  carrier,
+  tab,
+  existingDraft,
+  existingCount = 0,
+}) {
   const [f, set] = useState({}),
-    [draft, save] = useState(null);
+    [draft, save] = useState(existingDraft),
+    [photos, setPhotos] = useState([]);
   const { run, busy, error } = useTask();
   const mounted = useRef(true);
   useEffect(() => {
@@ -42,7 +53,17 @@ export function Form({ api, catalog, load, carrier, tab }) {
       const record = draft || (await send("/loads", shipment(f)));
       if (!mounted.current) return;
       save(record);
-      await send("/loads/" + record.id + "/publish");
+      await finishDraft({
+        request: api.request,
+        send,
+        id: record.id,
+        photos,
+        alive: () => mounted.current,
+        progress: (key) =>
+          setPhotos((rows) =>
+            rows.map((p) => (p.key === key ? { ...p, saved: true } : p)),
+          ),
+      });
     }
     if (mounted.current) tab(load ? "offers" : "loads");
   }
@@ -53,7 +74,7 @@ export function Form({ api, catalog, load, carrier, tab }) {
       </Text>
       {draft ? (
         <Text style={s.sub}>
-          Draft saved. Retry publishing here or open it from My loads.
+          Draft saved. Add optional photos and publish when ready.
         </Text>
       ) : (
         <View pointerEvents={busy ? "none" : "auto"} style={{ gap: 14 }}>
@@ -107,6 +128,16 @@ export function Form({ api, catalog, load, carrier, tab }) {
           )}
         </View>
       )}
+      {!load && (
+        <Photos
+          existing={existingCount}
+          photos={photos}
+          set={setPhotos}
+          busy={busy}
+          error={error}
+          run={run}
+        />
+      )}
       <ErrorText value={error} />
       <Button disabled={busy} onPress={() => run(submit)}>
         {busy
@@ -114,7 +145,7 @@ export function Form({ api, catalog, load, carrier, tab }) {
           : load
             ? "Submit offer"
             : draft
-              ? "Retry publish"
+              ? "Publish draft"
               : "Save and publish"}
       </Button>
     </View>
