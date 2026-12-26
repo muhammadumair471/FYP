@@ -10,7 +10,7 @@ Dispatch AI connects customers and carriers through a freight marketplace. A cus
 
 The [customer web portal](frontend-web/CUSTOMER.md) uses FastAPI for shipment creation, private photos, offer comparison, booking and trip updates. Other role workspaces are read-only. Find loads and Demo activity use separate browser-local sample data. Use fictional cargo only in the demo. Legacy email-only profiles cannot log in.
 
-FastAPI serves /health, /api/v1/health, /api/v1/health/db and /docs. [PostgreSQL and Alembic](backend/POSTGRESQL.md) manage [33 mapped tables and company access policies](backend/MODELS.md). [Authentication and role checks](backend/AUTH.md) and [company onboarding](backend/ONBOARDING.md) are available. [Fleet records and private uploads](backend/FLEET.md) are available. [Customer shipments and eligible load search](backend/LOADS.md) are available. [Transporter offers and comparison](backend/OFFERS.md) are available. [Offer acceptance and booking history](backend/BOOKINGS.md) are available through FastAPI. [Company dispatch and driver updates](backend/TRIPS.md) are available through FastAPI. [Trip expenses and owner profit reports](backend/EXPENSES.md) are available through FastAPI. Optimization and the mobile client are planned. The SQL design and OpenAPI contract are review and testing artifacts. They are not connected to the demo.
+FastAPI serves /health, /api/v1/health, /api/v1/health/db and /docs. [PostgreSQL and Alembic](backend/POSTGRESQL.md) manage [33 mapped tables and company access policies](backend/MODELS.md). [Authentication and role checks](backend/AUTH.md) and [company onboarding](backend/ONBOARDING.md) are available. [Fleet records and private uploads](backend/FLEET.md) are available. [Customer shipments and eligible load search](backend/LOADS.md) are available. [Transporter offers and comparison](backend/OFFERS.md) are available. [Offer acceptance and booking history](backend/BOOKINGS.md) are available through FastAPI. [Company dispatch and driver updates](backend/TRIPS.md) are available through FastAPI. [Trip expenses and owner profit reports](backend/EXPENSES.md) are available through FastAPI. The [Expo mobile client](mobile-app/README.md) supports customer and carrier marketplace workflows. Optimization is planned. The SQL design and OpenAPI contract are review and testing artifacts. They are not connected to the demo.
 
 ## Repository layout
 
@@ -19,7 +19,7 @@ FastAPI serves /health, /api/v1/health, /api/v1/health/db and /docs. [PostgreSQL
 | [frontend-web](frontend-web/) | React, Vite, Tailwind CSS, React Router, Lucide, Manrope and Playwright |
 | [backend](backend/) | FastAPI, SQLAlchemy 2.x, PostgreSQL and Alembic |
 | [ai-engine](ai-engine/) | Planned matching, route estimates and profit optimization used by the backend |
-| [mobile-app](mobile-app/) | Future React Native and Expo client after web development |
+| [mobile-app](mobile-app/) | Expo mobile marketplace for customers and transporters |
 | [docs](docs/) | Requirements, architecture, database and API contracts |
 
 All five folders belong to one Git repository. Run Git commands from the root. Do not initialize separate repositories inside these folders.

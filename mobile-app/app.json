@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Dispatch AI",
+    "slug": "dispatch-ai-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "android": {
+      "package": "com.dispatchai.freight"
+    },
+    "ios": {
+      "bundleIdentifier": "com.dispatchai.freight"
+    }
+  }
+}
