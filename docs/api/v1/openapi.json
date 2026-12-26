@@ -10125,6 +10125,129 @@
         ],
         "parameters": []
       }
+    },
+    "/companies/{companyId}/ai/optimize": {
+      "post": {
+        "tags": [
+          "Fleet profit optimization"
+        ],
+        "summary": "Profit Plan",
+        "description": "Owner-only estimate over submitted alternatives. No assignments or expenses written.",
+        "operationId": "profit_plan_api_v1_companies__company_id__ai_optimize_post",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "00000000-0000-4000-8000-000000000002",
+            "description": "Scoped companyId"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Proposal"
+              },
+              "example": {
+                "candidates": [
+                  {
+                    "trip_id": "00000000-0000-0000-0000-00000000000b",
+                    "vehicle_id": "00000000-0000-0000-0000-000000000005",
+                    "driver_id": "00000000-0000-0000-0000-000000000006",
+                    "costs_pkr": {
+                      "fuel": "0.50",
+                      "driver": "0.20",
+                      "tolls": "0.10",
+                      "maintenance": "0.10",
+                      "other": "0.10"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                },
+                "example": {
+                  "status": "complete",
+                  "solver_status": "OPTIMAL",
+                  "selection_method": "cp_sat",
+                  "selected": [
+                    {
+                      "trip_id": "00000000-0000-0000-0000-00000000000b",
+                      "vehicle_id": "00000000-0000-0000-0000-000000000005",
+                      "driver_id": "00000000-0000-0000-0000-000000000006",
+                      "costs_pkr": {
+                        "fuel": "0.50",
+                        "driver": "0.20",
+                        "tolls": "0.10",
+                        "maintenance": "0.10",
+                        "other": "0.10"
+                      },
+                      "candidate_index": 0,
+                      "revenue_pkr": "10.00",
+                      "estimated_cost_pkr": "1.00",
+                      "expected_profit_pkr": "9.00",
+                      "busy_from": "2031-01-01T02:00:00Z",
+                      "busy_until": "2031-01-01T03:00:00Z",
+                      "explanation": "PKR 10.00 less 1.00 estimated. 0 approach and 30 loaded minutes."
+                    }
+                  ],
+                  "rejected": [],
+                  "expected_profit_pkr": "9.00",
+                  "baseline_profit_pkr": "9.00",
+                  "baseline_indices": [
+                    0
+                  ],
+                  "improvement_pkr": "0.00",
+                  "assumptions": [
+                    "PKR estimates include approach, repositioning and all other costs. No recorded expenses used or changed.",
+                    "Fixed trip windows. Drivers start at the truck. Same-city approach takes zero intercity minutes.",
+                    "Shared resources must reach later staging cities within the earlier window. Missing lanes prevent reuse.",
+                    "Greedy takes highest standalone profit first. No reservations created."
+                  ],
+                  "explanation": "Best proven total for the submitted, fully priced options under these constraints."
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "x-allowed-roles": "Fleet Owner"
+      }
     }
   },
   "components": {
@@ -14469,6 +14592,392 @@
           "coordinates"
         ],
         "title": "Line"
+      },
+      "Proposal": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Candidates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidates"
+        ],
+        "title": "Proposal"
+      },
+      "Option": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "driver_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Driver Id"
+          },
+          "costs_pkr": {
+            "$ref": "#/components/schemas/Costs-Input"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trip_id",
+          "vehicle_id",
+          "driver_id"
+        ],
+        "title": "Option"
+      },
+      "Costs-Input": {
+        "properties": {
+          "fuel": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuel"
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver"
+          },
+          "tolls": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolls"
+          },
+          "maintenance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintenance"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Costs"
+      },
+      "Report": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete"
+            ],
+            "title": "Status"
+          },
+          "solver_status": {
+            "type": "string",
+            "title": "Solver Status"
+          },
+          "selection_method": {
+            "type": "string",
+            "title": "Selection Method"
+          },
+          "selected": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Selected"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/Rejection"
+            },
+            "type": "array",
+            "title": "Rejected"
+          },
+          "expected_profit_pkr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Profit Pkr"
+          },
+          "baseline_profit_pkr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Profit Pkr"
+          },
+          "baseline_indices": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Baseline Indices"
+          },
+          "improvement_pkr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Improvement Pkr"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "solver_status",
+          "selection_method",
+          "selected",
+          "rejected",
+          "expected_profit_pkr",
+          "baseline_profit_pkr",
+          "baseline_indices",
+          "improvement_pkr",
+          "assumptions",
+          "explanation"
+        ],
+        "title": "Report"
+      },
+      "Choice": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "driver_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Driver Id"
+          },
+          "costs_pkr": {
+            "$ref": "#/components/schemas/Costs-Output"
+          },
+          "candidate_index": {
+            "type": "integer",
+            "title": "Candidate Index"
+          },
+          "revenue_pkr": {
+            "type": "string",
+            "title": "Revenue Pkr"
+          },
+          "estimated_cost_pkr": {
+            "type": "string",
+            "title": "Estimated Cost Pkr"
+          },
+          "expected_profit_pkr": {
+            "type": "string",
+            "title": "Expected Profit Pkr"
+          },
+          "busy_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Busy From"
+          },
+          "busy_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Busy Until"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trip_id",
+          "vehicle_id",
+          "driver_id",
+          "candidate_index",
+          "revenue_pkr",
+          "estimated_cost_pkr",
+          "expected_profit_pkr",
+          "busy_from",
+          "busy_until",
+          "explanation"
+        ],
+        "title": "Choice"
+      },
+      "Costs-Output": {
+        "properties": {
+          "fuel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fuel"
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driver"
+          },
+          "tolls": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolls"
+          },
+          "maintenance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintenance"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Costs"
+      },
+      "Rejection": {
+        "properties": {
+          "candidate_index": {
+            "type": "integer",
+            "title": "Candidate Index"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "incomplete": {
+            "type": "boolean",
+            "title": "Incomplete",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "candidate_index",
+          "reasons"
+        ],
+        "title": "Rejection"
       }
     },
     "responses": {

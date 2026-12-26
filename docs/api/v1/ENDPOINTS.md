@@ -3422,3 +3422,7 @@ Remove from new selections. Preserve existing agreements and resource history.
 ### 112 · POST /api/v1/routes/estimate
 
 Any authenticated account may request a read-only road estimate. Each endpoint accepts lat/lon or an active location_id. Set geometry to true for optional GeoJSON. See [examples and failure handling](../../../backend/ROUTING.md). HTTP 200 returns available or unavailable with a reason. Reject missing authentication (401), unknown or retired locations (404) and malformed points (422). No pagination.
+
+### 113 · POST /api/v1/companies/{companyId}/ai/optimize
+
+Fleet Owner only. Send a bearer token and Idempotency-Key UUID. Submit up to 100 alternatives for at most 25 planned trips. HTTP 200 compares estimated net PKR with greedy selection and reports missing inputs. No pagination or reservations. Invalid authentication returns 401, unauthorized members 403, inaccessible company or trip 404 and invalid alternatives 422. See [optimizer examples and assumptions](../../../ai-engine/optimization/README.md).
