@@ -76,10 +76,7 @@ The browser test covers route search, customer posting, a transporter quote, acc
 
 ### Code guide
 
-- [main.jsx](frontend-web/src/main.jsx) renders navigation, listings, profiles and booking forms.
-- [market.js](frontend-web/src/market.js) manages local storage, fixtures, dates and offers.
-- [style.css](frontend-web/src/style.css) defines desktop and phone layouts.
-- [market.spec.js](frontend-web/market.spec.js) exercises the customer and transporter journey.
+The web client uses JavaScript and JSX throughout. See the [frontend setup and file map](frontend-web/README.md). The [navigation tests](frontend-web/shell.spec.js) cover keyboard operation and routing. The [marketplace test](frontend-web/market.spec.js) exercises the existing local booking journey.
 
 ## Working safely
 

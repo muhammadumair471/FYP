@@ -157,7 +157,7 @@ h1 span {
   font-weight: 500;
 }
 .hero .btn:first-child {
-  background: #00aa76;
+  background: #00875f;
 }
 .hero .btn:hover {
   background: #007d5a;
@@ -375,7 +375,10 @@ dialog p {
 }
 @media (max-width: 1000px) {
   .menu {
-    display: block;
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    min-width: 32px;
   }
   nav {
     display: none;
@@ -387,12 +390,19 @@ dialog p {
     left: 0;
     width: 100%;
     height: auto;
-    padding: 24px;
+    padding: 12px 4% 18px;
+    gap: 0;
+    box-shadow: 0 16px 24px #071b2e21;
     background: white;
     text-align: left;
   }
-  nav button {
+  nav :is(button, a) {
     text-align: left;
+    padding: 12px;
+    border-radius: 8px;
+  }
+  nav .active {
+    background: #e8f9f2;
   }
   .active:after {
     display: none;
@@ -443,7 +453,7 @@ dialog p {
     margin-right: 1px;
   }
   .hero {
-    height: 535px;
+    height: 560px;
     background:
       linear-gradient(#071b2e 0%, #071b2e 43%, transparent 68%),
       url(/highway.png) 86% bottom/auto 55% no-repeat #071b2e;
@@ -532,6 +542,38 @@ dialog p {
     padding: 0 10px;
   }
   .search .btn svg {
+    display: none;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #1987cf;
+  outline-offset: 4px;
+}
+@media (max-width: 480px) {
+  .heading {
+    gap: 8px;
+  }
+  .heading h2 {
+    font-size: 20px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .heading a {
+    white-space: nowrap;
+    font-size: 12px;
+    gap: 3px;
+  }
+  header .btn {
+    max-width: 112px;
+    overflow: hidden;
+  }
+}
+@media (max-width: 365px) {
+  header .btn {
+    max-width: 92px;
+  }
+  .search label:last-of-type > .down {
     display: none;
   }
 }
