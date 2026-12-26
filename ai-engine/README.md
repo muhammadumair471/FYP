@@ -1,5 +1,7 @@
 # Smart Load Matching v1
 
+See [return load matching](../backend/RETURNS.md) for the dispatcher review workflow.
+
 See [optional freight pricing](pricing/README.md) for the synthetic experiment and retraining instructions.
 
 For multiple planned trips see [Fleet profit optimization](optimization/README.md).

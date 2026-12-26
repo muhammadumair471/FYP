@@ -10248,6 +10248,91 @@
         },
         "x-allowed-roles": "Fleet Owner"
       }
+    },
+    "/companies/{companyId}/ai/return-loads": {
+      "post": {
+        "tags": [
+          "Empty return matching"
+        ],
+        "summary": "Returns",
+        "description": "Read-only alternatives for dispatcher review. Never submits offers or reserves capacity.",
+        "operationId": "returns_api_v1_companies__company_id__ai_return_loads_post",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "00000000-0000-4000-8000-000000000002",
+            "description": "Scoped companyId"
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnSearch"
+              },
+              "example": {
+                "trip_id": "00000000-0000-4000-8000-000000000011",
+                "return_by": "2032-03-12T15:00:00+05:00",
+                "remaining_capacity_kg": "2000",
+                "pickup_radius_km": 20,
+                "max_detour_km": 40,
+                "handling_minutes": 60
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnReport"
+                },
+                "example": {
+                  "approval_required": true,
+                  "suggestions": [],
+                  "warnings": [
+                    "Direct return route unavailable."
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/E422"
+          },
+          "401": {
+            "$ref": "#/components/responses/E401"
+          },
+          "403": {
+            "$ref": "#/components/responses/E403"
+          },
+          "404": {
+            "$ref": "#/components/responses/E404"
+          },
+          "409": {
+            "$ref": "#/components/responses/E409"
+          },
+          "500": {
+            "$ref": "#/components/responses/E500"
+          },
+          "503": {
+            "$ref": "#/components/responses/E503"
+          }
+        },
+        "x-allowed-roles": "Owner or Dispatcher with transporter role and company bidding rights"
+      }
     }
   },
   "components": {
@@ -15074,6 +15159,232 @@
           "reasons"
         ],
         "title": "Rejection"
+      },
+      "ReturnSearch": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "return_by": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Return By"
+          },
+          "remaining_capacity_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Remaining Capacity Kg"
+          },
+          "pickup_radius_km": {
+            "type": "number",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Pickup Radius Km"
+          },
+          "max_detour_km": {
+            "type": "number",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Max Detour Km"
+          },
+          "handling_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Handling Minutes"
+          },
+          "revenue_per_loaded_km_pkr": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Per Loaded Km Pkr"
+          },
+          "cost_per_total_km_pkr": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Total Km Pkr"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "trip_id",
+          "return_by",
+          "remaining_capacity_kg",
+          "pickup_radius_km",
+          "max_detour_km",
+          "handling_minutes"
+        ],
+        "title": "ReturnSearch"
+      },
+      "ReturnReport": {
+        "properties": {
+          "approval_required": {
+            "type": "boolean",
+            "const": true,
+            "title": "Approval Required",
+            "default": true
+          },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/Suggestion"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "title": "ReturnReport"
+      },
+      "Suggestion": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank",
+            "default": 0
+          },
+          "load_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Load Id"
+          },
+          "pickup_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Pickup Id"
+          },
+          "destination_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Destination Id"
+          },
+          "weight_kg": {
+            "type": "string",
+            "title": "Weight Kg"
+          },
+          "pickup_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Pickup At"
+          },
+          "home_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Home At"
+          },
+          "direct_km": {
+            "type": "number",
+            "title": "Direct Km"
+          },
+          "approach_km": {
+            "type": "number",
+            "title": "Approach Km"
+          },
+          "loaded_km": {
+            "type": "number",
+            "title": "Loaded Km"
+          },
+          "onward_km": {
+            "type": "number",
+            "title": "Onward Km"
+          },
+          "detour_km": {
+            "type": "number",
+            "title": "Detour Km"
+          },
+          "route_fit": {
+            "type": "number",
+            "title": "Route Fit"
+          },
+          "estimated_revenue_pkr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Revenue Pkr"
+          },
+          "estimated_profit_pkr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Profit Pkr"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "load_id",
+          "pickup_id",
+          "destination_id",
+          "weight_kg",
+          "pickup_at",
+          "home_at",
+          "direct_km",
+          "approach_km",
+          "loaded_km",
+          "onward_km",
+          "detour_km",
+          "route_fit",
+          "estimated_revenue_pkr",
+          "estimated_profit_pkr",
+          "sources",
+          "explanation"
+        ],
+        "title": "Suggestion"
       }
     },
     "responses": {

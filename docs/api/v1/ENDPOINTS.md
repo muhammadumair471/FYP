@@ -3426,3 +3426,7 @@ Any authenticated account may request a read-only road estimate. Each endpoint a
 ### 113 · POST /api/v1/companies/{companyId}/ai/optimize
 
 Fleet Owner only. Send a bearer token and Idempotency-Key UUID. Submit up to 100 alternatives for at most 25 planned trips. HTTP 200 compares estimated net PKR with greedy selection and reports missing inputs. No pagination or reservations. Invalid authentication returns 401, unauthorized members 403, inaccessible company or trip 404 and invalid alternatives 422. See [optimizer examples and assumptions](../../../ai-engine/optimization/README.md).
+
+### 114 · POST /api/v1/companies/{companyId}/ai/return-loads
+
+Active company owner or dispatcher with transporter role and company bidding rights. Send bearer and Idempotency-Key UUID. Returns up to 100 independent public freight suggestions for an in-transit or delivered trip. No reservation. See [inputs, limits and errors](../../../backend/RETURNS.md).
