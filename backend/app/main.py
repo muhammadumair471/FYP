@@ -5,11 +5,13 @@ from app.api.v1.router import health, router
 from app.auth.errors import install_handlers
 from app.core.config import Settings, settings
 from app.fleet.storage import UploadLimit
+from app.routing.service import RouteService
 
 
 def create_app(config: Settings) -> FastAPI:
     application = FastAPI(title="Dispatch AI", version="1.0.0")
     application.state.settings = config
+    application.state.routing = RouteService(config)
     install_handlers(application)
     application.add_middleware(UploadLimit)
     application.add_middleware(

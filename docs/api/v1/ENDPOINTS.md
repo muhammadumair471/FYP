@@ -3419,3 +3419,6 @@ Remove from new selections. Preserve existing agreements and resource history.
 }
 ~~~
 
+### 112 · POST /api/v1/routes/estimate
+
+Any authenticated account may request a read-only road estimate. Each endpoint accepts lat/lon or an active location_id. Set geometry to true for optional GeoJSON. See [examples and failure handling](../../../backend/ROUTING.md). HTTP 200 returns available or unavailable with a reason. Reject missing authentication (401), unknown or retired locations (404) and malformed points (422). No pagination.

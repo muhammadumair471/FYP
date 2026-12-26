@@ -24,6 +24,9 @@ class Lane(BaseModel):
     minutes: int = Field(strict=True, gt=0, le=525600)
     km: float | None = Field(default=None, strict=True, gt=0)
 
+    source: Literal["manual", "osrm"] = "manual"
+    estimated_at: AwareDatetime | None = None
+
 
 class Resource(BaseModel):
     id: UUID
@@ -56,7 +59,7 @@ class Candidate(BaseModel):
     driver_id: UUID
     utilization: float
     empty_km: float | None
-    route_source: Literal["manual", "missing", "same_city"]
+    route_source: Literal["manual", "missing", "same_city", "osrm"]
     score: float = Field(ge=0, le=100)
     features: dict[str, float | None]
     reasons: list[str]
@@ -153,13 +156,19 @@ def match(plan: Snapshot, lanes: list[Lane]) -> Result:
     for rank, (score, truck, driver, km, minutes, slack, features) in enumerate(
         best, 1
     ):
+        approach = routes.get((truck.city, plan.pickup)) if minutes else None
         distance = "distance unavailable" if km is None else f"{km:g} km"
         reasons = [
             f"{plan.weight} kg of {truck.capacity} kg registered capacity ({features['capacity']:.1%}).",
             "Exact active vehicle category; driver and truck calendars clear.",
-            f"Pickup approach: {minutes} min, {distance}. Loaded leg: {loaded.minutes} min (manual).",
+            f"Pickup approach: {minutes} min, {distance}. Loaded leg: {loaded.minutes} min ({loaded.source}).",
             f"{slack:.1f} minutes of scheduling slack before departure.",
         ]
+        for leg, lane in (("Pickup", approach), ("Loaded", loaded)):
+            if lane and lane.source == "osrm" and lane.estimated_at:
+                reasons.append(
+                    f"{leg} city-level OSRM estimate at {lane.estimated_at.isoformat()}."
+                )
         if result.basis == "capacity_only":
             reasons.append(
                 "Capacity-only ranking for all pairs because a pickup distance is missing."
@@ -177,7 +186,7 @@ def match(plan: Snapshot, lanes: list[Lane]) -> Result:
                 if not minutes
                 else "missing"
                 if km is None
-                else "manual",
+                else approach.source,
                 reasons=reasons,
             )
         )

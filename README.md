@@ -8,6 +8,8 @@ Dispatch AI connects customers and carriers through a freight marketplace. A cus
 
 ## Current status
 
+[Road estimates](backend/ROUTING.md) use an optional OSRM server for authenticated coordinate and city requests. Smart matching can opt in separately.
+
 The [customer web portal](frontend-web/CUSTOMER.md) uses FastAPI for shipment creation, private photos, offer comparison, booking and trip updates. Other role workspaces are read-only. Find loads and Demo activity use separate browser-local sample data. Use fictional cargo only in the demo. Legacy email-only profiles cannot log in.
 
 FastAPI serves /health, /api/v1/health, /api/v1/health/db and /docs. [PostgreSQL and Alembic](backend/POSTGRESQL.md) manage [33 mapped tables and company access policies](backend/MODELS.md). [Authentication and role checks](backend/AUTH.md) and [company onboarding](backend/ONBOARDING.md) are available. [Fleet records and private uploads](backend/FLEET.md) are available. [Customer shipments and eligible load search](backend/LOADS.md) are available. [Transporter offers and comparison](backend/OFFERS.md) are available. [Offer acceptance and booking history](backend/BOOKINGS.md) are available through FastAPI. [Company dispatch and driver updates](backend/TRIPS.md) are available through FastAPI. [Trip expenses and owner profit reports](backend/EXPENSES.md) are available through FastAPI. The [Expo mobile client](mobile-app/README.md) supports customer and carrier marketplace workflows. [Heuristic matching](ai-engine/README.md) ranks eligible truck and driver pairs. Multi-trip optimization is planned. The SQL design and OpenAPI contract are review and testing artifacts. They are not connected to the demo.

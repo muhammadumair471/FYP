@@ -35,6 +35,34 @@ class HeuristicTests(unittest.TestCase):
         self.approach = Lane(origin=self.c, destination=self.a, minutes=60, km=100)
         self.routes = [self.loaded, self.approach]
 
+    def test_optional_osrm_lanes(self):
+        from unittest.mock import Mock, patch
+
+        from app.routing.matching import resolve_lanes
+        from app.routing.service import Estimate, unavailable
+
+        routing = Mock()
+        routing.estimate.return_value = Estimate(
+            status="available", distance_m=1500, duration_s=61
+        )
+        with patch(
+            "app.routing.matching.catalog",
+            return_value={self.a: 1, self.b: 2, self.c: 3},
+        ):
+            lanes, issues = resolve_lanes(
+                Mock(), self.plan, [self.loaded], routing, self.cat
+            )
+            self.assertFalse(issues)
+            routing.estimate.assert_called_once_with(3, 1, scope=f"company/{self.cat}")
+            self.assertEqual((lanes[1].minutes, lanes[1].km), (2, 1.5))
+            self.assertEqual(match(self.plan, lanes).candidates[0].route_source, "osrm")
+            routing.estimate.return_value = unavailable("timeout")
+            lanes, issues = resolve_lanes(
+                Mock(), self.plan, [self.loaded], routing, self.cat
+            )
+            self.assertTrue(issues)
+            self.assertFalse(match(self.plan, lanes).candidates)
+
     def test_exact_normalization(self):
         (candidate,) = match(self.plan, self.routes).candidates
         self.assertEqual(

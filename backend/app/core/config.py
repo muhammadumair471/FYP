@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import AnyHttpUrl, SecretStr, field_validator
+from pydantic import AnyHttpUrl, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.ai.matching.engine import Lane
@@ -13,11 +13,33 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    osrm_base_url: AnyHttpUrl | None = None
+    osrm_profile: str = Field("driving", pattern=r"^[a-zA-Z0-9_-]{1,40}$")
+    osrm_timeout_seconds: float = Field(4, gt=0, le=30)
+    osrm_cache_seconds: int = Field(900, ge=0, le=86400)
+    osrm_cache_entries: int = Field(128, ge=1, le=2000)
+    osrm_min_interval_seconds: float = Field(1, ge=0, le=3600)
+    osrm_matching_enabled: bool = False
+
+    @field_validator("osrm_base_url")
+    @classmethod
+    def provider_address(cls, url: AnyHttpUrl | None) -> AnyHttpUrl | None:
+        if url and (
+            url.username
+            or url.password
+            or url.query is not None
+            or url.fragment is not None
+        ):
+            raise ValueError("OSRM base URL must omit credentials, query and fragment")
+        return url
+
     matching_routes: list[Lane] = []
 
     @field_validator("matching_routes")
     @classmethod
     def unique_lanes(cls, lanes: list[Lane]) -> list[Lane]:
+        if any(r.source != "manual" or r.estimated_at is not None for r in lanes):
+            raise ValueError("Configured routes must be manual")
         if len({(r.origin, r.destination) for r in lanes}) != len(lanes):
             raise ValueError("Duplicate directed route")
         return lanes
