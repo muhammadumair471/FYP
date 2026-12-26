@@ -1280,6 +1280,8 @@ Only an active block in the selected company.
 
 ## Shipments and protected images
 
+> Implementation update for operations 47–58. See [customer shipments](../../../backend/LOADS.md) for required pickup windows, private stops, dimensions and the current marketplace projection. Free text, photos and exact stops remain customer-only. The examples below describe the original design.
+
 ### 47 · GET /api/v1/loads
 
 Search eligible freight. **Access** Transporter acting personally or with a company bidding mandate.

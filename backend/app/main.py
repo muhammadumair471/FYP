@@ -21,6 +21,7 @@ def create_app(config: Settings) -> FastAPI:
             "Content-Type",
             "X-CSRF-Token",
             "Idempotency-Key",
+            "X-Carrier-Id",
         ],
         allow_credentials=True,
     )

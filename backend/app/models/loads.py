@@ -1,8 +1,9 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -21,10 +22,21 @@ class Load(Record, Base):
             "status IN ('draft', 'open', 'expired', 'cancelled', 'booked')",
             name="ck_loads_status",
         ),
-        sa.CheckConstraint("pickup_id <> destination_id", name="ck_loads_rule"),
         sa.CheckConstraint(
-            "status IN ('draft','cancelled') OR num_nulls(pickup_id,destination_id,pickup_date,goods_type,weight_kg,category_id)=0",
+            "legacy_record OR status IN ('draft','cancelled') OR (num_nulls(pickup_date,pickup_start,pickup_end,goods_type,goods_category,weight_kg,category_id)=0 AND ((pickup_id IS NOT NULL AND pickup_address IS NOT NULL) OR pickup_coordinates IS NOT NULL) AND ((destination_id IS NOT NULL AND destination_address IS NOT NULL) OR destination_coordinates IS NOT NULL))",
             name="ck_loads_consistency",
+        ),
+        sa.CheckConstraint(
+            "pickup_start < pickup_end AND pickup_date=(pickup_start AT TIME ZONE 'Asia/Karachi')::date",
+            name="ck_loads_window",
+        ),
+        sa.CheckConstraint(
+            "goods_category IN ('general','food','agriculture','textiles','machinery','construction','furniture','electronics','other')",
+            name="ck_loads_category",
+        ),
+        sa.CheckConstraint(
+            "(pickup_coordinates IS NULL OR destination_coordinates IS NULL OR pickup_coordinates <> destination_coordinates) AND (pickup_id IS DISTINCT FROM destination_id OR pickup_id IS NULL OR lower(btrim(pickup_address)) <> lower(btrim(destination_address)))",
+            name="ck_loads_stops",
         ),
         sa.UniqueConstraint("id", "customer_id"),
         sa.Index("loads_i1", "customer_id", "status", "created_at"),
@@ -39,6 +51,7 @@ class Load(Record, Base):
         sa.Index("loads_i3", "pickup_date", postgresql_where=sa.text("status='open'")),
     )
 
+    legacy_record: Mapped[bool] = mapped_column(server_default=sa.false())
     customer_id: Mapped[UUID] = mapped_column(sa.ForeignKey("dispatch.users.id"))
     pickup_id: Mapped[UUID | None] = mapped_column(
         sa.ForeignKey("dispatch.locations.id")
@@ -46,6 +59,17 @@ class Load(Record, Base):
     destination_id: Mapped[UUID | None] = mapped_column(
         sa.ForeignKey("dispatch.locations.id")
     )
+    pickup_address: Mapped[str | None] = mapped_column(sa.String(300))
+    destination_address: Mapped[str | None] = mapped_column(sa.String(300))
+    pickup_coordinates: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    destination_coordinates: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
+    dimensions_cm: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    pickup_start: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    pickup_end: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+    goods_category: Mapped[str | None] = mapped_column(sa.Text)
+    cancellation_reason: Mapped[str | None] = mapped_column(sa.String(500))
     pickup_date: Mapped[date | None] = mapped_column(sa.Date)
     goods_type: Mapped[str | None] = mapped_column(sa.Text)
     weight_kg: Mapped[Decimal | None] = mapped_column(sa.Numeric(12, 3))

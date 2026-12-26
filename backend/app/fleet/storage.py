@@ -21,7 +21,7 @@ class UploadLimit:
         if (
             scope["type"] != "http"
             or scope["method"] != "POST"
-            or not scope["path"].rstrip("/").endswith("/documents")
+            or not scope["path"].rstrip("/").endswith(("/documents", "/images"))
         ):
             return await self.app(scope, receive, send)
         data = bytearray()

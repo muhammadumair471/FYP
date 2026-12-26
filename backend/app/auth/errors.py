@@ -73,6 +73,8 @@ def install_handlers(app: FastAPI):
                 "/api/v1/users/me",
                 "/api/v1/companies",
                 "/api/v1/locations",
+                "/api/v1/loads",
+                "/api/v1/marketplace/",
                 "/api/v1/vehicle-categories",
             )
         ):

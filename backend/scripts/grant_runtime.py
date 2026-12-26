@@ -53,6 +53,13 @@ def main() -> None:
                     dispatch.drivers, dispatch.vehicle_documents, dispatch.driver_documents,
                     dispatch.personal_vehicle_documents TO {role}
             """)
+        if conn.scalar(
+            text("SELECT to_regprocedure('dispatch_auth.load_customer()') IS NOT NULL")
+        ):
+            conn.exec_driver_sql(f"""
+                GRANT SELECT,INSERT,UPDATE ON dispatch.loads TO {role};
+                GRANT SELECT,INSERT,DELETE ON dispatch.load_images TO {role}
+            """)
     print("Applied runtime permissions for the installed revision.")
 
 

@@ -25,6 +25,7 @@ class LoadImage(Record, Base):
 
     load_id: Mapped[UUID] = mapped_column(sa.ForeignKey("dispatch.loads.id"))
     position: Mapped[int] = mapped_column(sa.SmallInteger)
+    content: Mapped[bytes | None] = mapped_column(sa.LargeBinary, deferred=True)
     object_key: Mapped[str] = mapped_column(sa.Text, unique=True)
     mime_type: Mapped[str] = mapped_column(sa.Text)
     size_bytes: Mapped[int] = mapped_column()
