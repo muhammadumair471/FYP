@@ -2186,6 +2186,8 @@ Scheduled before transit, transit before delivery. Delay keeps current state. No
 
 ## Private jobs, dispatch and assignments
 
+> Revision 0009 adds [driver trip detail, internal cancellation and delivery metadata](../../../backend/TRIPS.md). Send pickup_started after acknowledgement and before picked_up. The issue_reported event leaves the operational stage unchanged. See the running Swagger schema for the complete payloads.
+
 ### 73 · GET /api/v1/companies/{companyId}/jobs
 
 List internal jobs. **Access** Fleet Owner or Dispatcher.

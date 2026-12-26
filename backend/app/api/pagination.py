@@ -13,6 +13,7 @@ from app.onboarding.schemas import Page
 
 # No client text is interpolated into SQL.
 ORDERS = {
+    "occurred": ("occurred_at", "ASC", datetime.fromisoformat),
     "sequence": ("seq", "ASC", int),
     "newest": ("created_at", "DESC", datetime.fromisoformat),
     "pickup_asc": ("pickup_start", "ASC", datetime.fromisoformat),

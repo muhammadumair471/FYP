@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -12,8 +13,12 @@ class TripEvent(Record, Base):
     __tablename__ = "trip_events"
     __table_args__ = (
         sa.CheckConstraint(
-            "event IN ('planned', 'assigned', 'acknowledged', 'picked_up', 'in_transit', 'delay', 'delivered', 'closed', 'reopened', 'cancelled')",
+            "event IN ('planned', 'assigned', 'acknowledged', 'pickup_started', 'issue_reported', 'picked_up', 'in_transit', 'delay', 'delivered', 'closed', 'reopened', 'cancelled')",
             name="ck_trip_events_event",
+        ),
+        sa.CheckConstraint(
+            "proof IS NULL OR (event='delivered' AND jsonb_typeof(proof)='object')",
+            name="ck_trip_events_proof",
         ),
         sa.UniqueConstraint("company_id", "id"),
         sa.ForeignKeyConstraint(
@@ -32,6 +37,7 @@ class TripEvent(Record, Base):
     actor_id: Mapped[UUID] = mapped_column()
     event: Mapped[str] = mapped_column(sa.Text)
     occurred_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True))
+    proof: Mapped[dict | None] = mapped_column(JSONB)
     notes: Mapped[str | None] = mapped_column(sa.Text)
 
     company = relationship("Company", foreign_keys=[company_id])

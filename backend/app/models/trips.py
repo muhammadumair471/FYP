@@ -14,7 +14,7 @@ class Trip(Record, Base):
     __tablename__ = "trips"
     __table_args__ = (
         sa.CheckConstraint(
-            "status IN ('planned', 'assigned', 'acknowledged', 'picked_up', 'in_transit', 'delivered', 'closed', 'cancelled')",
+            "status IN ('planned', 'assigned', 'acknowledged', 'pickup_started', 'picked_up', 'in_transit', 'delivered', 'closed', 'cancelled')",
             name="ck_trips_status",
         ),
         sa.CheckConstraint(

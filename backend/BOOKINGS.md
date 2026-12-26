@@ -19,7 +19,7 @@ if ($LASTEXITCODE) { throw 'Inspect schema drift' }
 & $python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ~~~
 
-Expect revision 0008 and no drift. Back up before upgrading. On an unused test database, run & $python -m alembic downgrade 0007 with the API stopped. The downgrade refuses to discard confirmation events. Prefer a forward fix after use.
+Expect revision 0009 and no drift. Back up before upgrading. On an unused test database, run & $python -m alembic downgrade 0007 with the API stopped. The downgrade refuses to discard confirmation events. Prefer a forward fix after use.
 
 ## API under /api/v1
 
@@ -40,7 +40,7 @@ Acceptance locks the load before its active offers and rechecks ownership, open 
 
 Expect 401 for missing authentication, 403 for forbidden actions, 404 for hidden records, 422 for invalid input and 409 for conflicting states or reservations. Refresh quotes after OFFER_STALE. After LOAD_ALREADY_BOOKED, read the existing booking. A failed database write rolls back the operation.
 
-Booking status moves from confirmed to scheduled to in_transit to delivered. Quotes name a carrier. Acceptance checks availability without holding a particular truck. Scheduling reserves a compatible personal vehicle for a non-overlapping interval starting inside the pickup window. A confirmed booking can therefore still need another vehicle. Company dispatch controls its own assignments. A database trigger shares only milestones from linked trips. Company trip HTTP commands remain future work.
+Booking status moves from confirmed to scheduled to in_transit to delivered. Quotes name a carrier. Acceptance checks availability without holding a particular truck. Scheduling reserves a compatible personal vehicle for a non-overlapping interval starting inside the pickup window. A confirmed booking can therefore still need another vehicle. Company dispatch controls its own assignments. A database trigger shares only milestones from linked trips. See [company trip commands](TRIPS.md).
 
 Before transit, a pending cancellation blocks progress. Rejection resumes the previous state. Approval cancels the load and booking, releases scheduled service or linked trip assignments and retains the winning offer as history. Repost as a new shipment if needed. Payment mode is always offline_direct. Arrangements start unarranged, become proposed and then agreed or revert to unarranged on rejection. Agreement records neither payment nor proof of settlement.
 

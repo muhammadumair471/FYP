@@ -21,7 +21,9 @@ class OfferCase(AccountCase):
                 ),
                 {"label": f"Fictional {uuid4()}"},
             )
-        self.start = datetime.now(timezone(timedelta(hours=5))) + timedelta(days=9)
+        self.start = datetime.now(timezone(timedelta(hours=5))).replace(
+            hour=9, minute=0, second=0, microsecond=0
+        ) + timedelta(days=9)
         self.payload = {
             "pickup_id": str(demo_id("Lahore")),
             "destination_id": str(demo_id("Faisalabad")),
