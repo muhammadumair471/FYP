@@ -4,7 +4,7 @@ import { randomUUID } from "expo-crypto";
 import { writer } from "./api.mjs";
 import { Button, Choice, Page, ErrorText, s, useTask } from "./ui";
 import Filters from "./Filters";
-import { activeBookings, feedPath } from "./market.mjs";
+import { activeBookings, readScreen, acceptOffer } from "./market.mjs";
 import Vehicles from "./Vehicles";
 import { Form } from "./Forms";
 
@@ -69,11 +69,7 @@ function Offers({ items, customer, api, go }) {
           text: "Accept",
           onPress: () =>
             run(async () => {
-              const booking = await send("/offers/" + r.id + "/accept", {
-                load_id: r.load_id,
-                expected_revision: r.revision,
-                expected_price_pkr: r.price_pkr,
-              });
+              const booking = await acceptOffer(send, r);
               go("booking", booking);
             }),
         },
@@ -132,54 +128,6 @@ function Offers({ items, customer, api, go }) {
     </>
   );
 }
-async function read({ name, row, api, carrier, filters }, signal) {
-  const list = (path) => api.list(path, signal, carrier);
-  if (name === "vehicles")
-    return { items: await api.list("/users/me/vehicles", signal) };
-  if (name === "post") return {};
-  if (name === "load") {
-    const load = await api.request(
-      (carrier ? "/marketplace" : "") + "/loads/" + row.id,
-      { signal, carrier },
-    );
-    const offers = carrier
-      ? await list("/offers?load_id=" + row.id + "&status=submitted")
-      : load.status === "draft"
-        ? []
-        : await list("/loads/" + row.id + "/offers");
-    const photos = carrier ? [] : await list("/loads/" + row.id + "/images");
-    return { load, offers, photos };
-  }
-  if (name === "trip" || name === "booking") {
-    const path = "/bookings/" + row.id;
-    const booking = await api.request(path, { signal, carrier });
-    if (carrier && booking.carrier_id !== carrier)
-      throw Error("Booking unavailable.");
-    if (name === "booking") {
-      const offer = await api.request("/offers/" + booking.offer_id, {
-        carrier,
-        signal,
-      });
-      if (
-        offer.carrier_id !== booking.carrier_id ||
-        offer.load_id !== booking.load_id
-      )
-        throw Error("Offer unavailable.");
-      return { booking, offer };
-    }
-    return { booking, events: await list(path + "/events") };
-  }
-  return {
-    items: await list(
-      name === "loads"
-        ? carrier
-          ? feedPath(filters)
-          : "/users/me/loads"
-        : "/" + name,
-    ),
-  };
-}
-
 export function Screens(props) {
   const { api, carrier, go, catalog, name } = props;
   const [active, setActive] = useState(true);
@@ -188,7 +136,7 @@ export function Screens(props) {
   useEffect(() => {
     const ctrl = new AbortController();
     set({});
-    read(props, ctrl.signal)
+    readScreen(props, ctrl.signal)
       .then((data) => {
         if (!ctrl.signal.aborted) set({ data });
       })

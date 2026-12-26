@@ -84,6 +84,10 @@ async function setup(page, session, role) {
     const reply = (json) => route.fulfill({ json });
     if (path === "firm") return reply(company);
     if (path === "firm/trips/run") return reply(trip);
+    if (path === "firm/trips/run/events")
+      return reply({
+        items: [{ id: "event", event: "planned", occurred_at: trip.start_at }],
+      });
     if (path === "firm/trips/run/assignments") {
       trip.status = "assigned";
       db.assignments.push({

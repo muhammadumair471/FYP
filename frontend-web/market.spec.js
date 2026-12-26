@@ -3,7 +3,7 @@ import { date } from "./src/market";
 test("search and book freight", async ({ page: p }) => {
   const click = (t) => p.getByText(t, { exact: true }).first().click();
   const fill = (k, v) => p.locator('[name="' + k + '"]').fill(v);
-  const dialog = p.locator("dialog");
+  const dialog = p.getByRole("dialog");
   const submit = () => dialog.locator("form .btn").click();
   const logout = async (name) => {
     await p.getByRole("button", { name: "Profile menu for " + name }).click();

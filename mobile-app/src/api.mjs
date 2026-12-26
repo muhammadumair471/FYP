@@ -47,7 +47,9 @@ export function client(base, token, expire) {
               path === "/auth/register"
                 ? "This account already exists."
                 : "The record changed or already exists. Refresh and review before retrying.",
-            413: "Photo exceeds the 5 MB limit.",
+            413: multipart
+              ? "Photo exceeds the 5 MB limit."
+              : "Request is too large. Reduce the submitted data.",
             415: "Choose a valid JPEG or PNG photo.",
             422: "Check your entries, dates and required fields.",
             429: "Too many attempts. Try again later.",
