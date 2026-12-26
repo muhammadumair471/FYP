@@ -22,9 +22,10 @@ const groups = {
     "Transporter",
     Truck,
     [
+      ["Transporter dashboard", "/overview"],
       ["Available loads", "/loads"],
       ["My offers", "/offers"],
-      ["Carrier bookings", "/bookings"],
+      ["Active bookings", "/bookings"],
       ["My vehicles", "/users/me/vehicles"],
     ],
   ],
@@ -75,7 +76,7 @@ export function workspaces({ user, grants }) {
             ? { "X-Carrier-Id": carrier }
             : {},
       }));
-    result.push({ root, role, company, label, Icon, items });
+    result.push({ root, role, company, carrier, label, Icon, items });
   }
   for (const role of grants.global_roles)
     add(role, null, role === "transporter" ? user.personal_carrier_id : null);

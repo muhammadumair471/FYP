@@ -1,4 +1,11 @@
-import { Navigate, Route, Routes, Outlet, useLocation } from "react-router-dom";
+import {
+  Navigate,
+  Route,
+  Routes,
+  Outlet,
+  useLocation,
+  useParams,
+} from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { loadProfile, signOut } from "../services/api";
 import SiteLayout from "../layouts/SiteLayout";
@@ -6,9 +13,18 @@ import LandingPage from "../pages/LandingPage";
 import LoadBoard from "../pages/LoadBoard";
 import AuthPage from "../pages/AuthPage";
 import Portal from "../customer/Portal";
+import Transporter from "../transporter/Portal";
 import Workspace from "../layouts/Workspace";
 import "../shell.css";
 
+function RoleWorkspace() {
+  const { role, "*": view } = useParams();
+  return role === "transporter" && view !== "vehicles" ? (
+    <Transporter />
+  ) : (
+    <Workspace />
+  );
+}
 function Protected() {
   const { user } = useSession();
   const location = useLocation();
@@ -47,7 +63,7 @@ export default function AppRoutes() {
           <Route path="demo/activity" element={<LoadBoard mine />} />
           <Route path="dashboard/customer/personal/*" element={<Portal />} />
           <Route path="dashboard" element={<Workspace />} />
-          <Route path="dashboard/:role/:scope/:view" element={<Workspace />} />
+          <Route path="dashboard/:role/:scope/*" element={<RoleWorkspace />} />
           <Route path="profile" element={<Workspace profile />} />
         </Route>
         <Route path="*" element={<Navigate replace to="/" />} />
