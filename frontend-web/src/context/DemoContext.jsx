@@ -1,5 +1,6 @@
 import { createContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useSession } from "../hooks/useSession";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays } from "lucide-react";
 import { read, save, changeLoad, trucks, cities, date } from "../market";
 import { Modal, Field } from "../components/Dialog";
@@ -7,11 +8,19 @@ import { money, display } from "../utils/format";
 export const DemoContext = createContext(null);
 export function DemoProvider({ children }) {
   const nav = useNavigate();
+  const location = useLocation();
   const [db, setDb] = useState(read),
     [modal, open] = useState(""),
-    [pending, setPending] = useState(""),
     [error, setError] = useState("");
-  const user = db.profiles.find((p) => p.id === db.current);
+  const { user: account, grants } = useSession();
+  const role = grants?.global_roles.includes("customer")
+    ? "Customer"
+    : "Transporter";
+  const user = account
+    ? { id: account.id, role, name: "Demo transporter" }
+    : null;
+  const canOffer = grants?.global_roles.includes("transporter");
+  const canPost = grants?.global_roles.includes("customer");
   const load = db.loads.find((l) => l.id === modal);
   const owner = user && user.id === load?.owner;
   const offer = load?.offers.find((o) => o.id === user?.id);
@@ -25,15 +34,15 @@ export function DemoProvider({ children }) {
     return () => window.removeEventListener("storage", refresh);
   }, []);
   function commit(next) {
-    if (
-      localStorage.getItem("dispatch-demo-v1") &&
-      JSON.stringify(read()) !== JSON.stringify(db)
-    ) {
-      setDb(read());
-      setError("The marketplace changed. Please try again.");
-      return false;
-    }
     try {
+      if (
+        localStorage.getItem("dispatch-demo-v2") &&
+        JSON.stringify(read()) !== JSON.stringify(db)
+      ) {
+        setDb(read());
+        setError("The marketplace changed. Please try again.");
+        return false;
+      }
       save(next);
       setDb(next);
       return true;
@@ -44,41 +53,30 @@ export function DemoProvider({ children }) {
   }
   function close() {
     open("");
-    setPending("");
   }
   function post() {
-    if (!user) {
-      setPending("post");
-      open("register");
-    } else open(user.role === "Customer" ? "post" : "account");
+    if (!user) nav("/register", { state: { demo: "post" } });
+    else if (canPost) open("post");
+    else open("customerOnly");
   }
-  function login(profile, profiles = db.profiles) {
-    if (!commit({ ...db, profiles, current: profile.id })) return;
-    open(
-      pending === "post" && profile.role !== "Customer" ? "account" : pending,
-    );
-    setPending("");
-  }
+  useEffect(() => {
+    if (!account) {
+      open("");
+      return;
+    }
+    if (location.state?.demo) {
+      const intent = location.state.demo;
+      open(intent === "post" && !canPost ? "customerOnly" : intent);
+      nav(location.pathname, { replace: true, state: null });
+    }
+  }, [account, location.state, canPost, nav, location.pathname]);
   function submit(e) {
     e.preventDefault();
     const data = Object.fromEntries(
       [...new FormData(e.currentTarget)].map(([k, v]) => [k, v.trim()]),
     );
-    if (modal === "register" || modal === "login") {
-      data.email = data.email.toLowerCase();
-      const found = db.profiles.find((p) => p.email === data.email);
-      if (modal === "login")
-        return found
-          ? login(found)
-          : setError("No local profile with that email. Sign up first.");
-      if (found)
-        return setError("This email already has a profile. Log in instead.");
-      const profile = { ...data, id: crypto.randomUUID() };
-      return login(profile, [...db.profiles, profile]);
-    }
     if (modal === "post") {
-      if (user?.role !== "Customer")
-        return setError("Please use a customer profile.");
+      if (!canPost) return setError("Please use a customer profile.");
       if (data.from.toLowerCase() === data.to.toLowerCase())
         return setError("Please choose two different cities.");
       const item = {
@@ -89,7 +87,7 @@ export function DemoProvider({ children }) {
       };
       if (commit({ ...db, loads: [item, ...db.loads] })) {
         close();
-        nav("/dashboard");
+        nav("/demo/activity");
       }
       return;
     }
@@ -97,7 +95,11 @@ export function DemoProvider({ children }) {
   }
   function update(action) {
     try {
-      const changed = changeLoad(load, user, action);
+      const changed = changeLoad(
+        load,
+        canOffer ? { ...user, role: "Transporter" } : user,
+        action,
+      );
       if (
         commit({
           ...db,
@@ -125,19 +127,24 @@ export function DemoProvider({ children }) {
             load
               ? "Load details"
               : {
+                  customerOnly: "Customer role required",
                   help: "How it works",
                   post: "Post a load",
-                  login: "Log in",
-                  register: "Create your account",
-                  account: "Your profile",
                 }[modal]
           }
           close={close}
         >
+          <p className="demo-note">
+            Local demo · Use fictional details only. Changes stay in this
+            browser.
+          </p>
           {error && (
             <p role="alert" className="text-red-700 mb-3">
               {error}
             </p>
+          )}
+          {modal === "customerOnly" && (
+            <p>Log in with a customer role to post a demo load.</p>
           )}
           {modal === "help" && (
             <div className="space-y-4">
@@ -156,74 +163,10 @@ export function DemoProvider({ children }) {
               <p>
                 <b>3. Confirm a booking</b>
                 <br />
-                Log back in as the customer. Open My loads and accept one offer.
+                Log back in as the customer. Open Demo activity and accept one
+                offer.
               </p>
             </div>
-          )}
-          {modal === "account" && user && (
-            <div className="space-y-4">
-              <p>
-                {user.name} · {user.role}
-              </p>
-              <p>{user.email}</p>
-              {user.role === "Transporter" && (
-                <p>To post freight, log in as a customer.</p>
-              )}
-              <button
-                className="btn"
-                onClick={() => {
-                  close();
-                  nav("/dashboard");
-                }}
-              >
-                {dashboard}
-              </button>
-              <button
-                className="ml-6"
-                onClick={() => {
-                  if (commit({ ...db, current: null })) {
-                    close();
-                    nav("/");
-                  }
-                }}
-              >
-                Log out
-              </button>
-            </div>
-          )}
-          {["login", "register"].includes(modal) && (
-            <form onSubmit={submit}>
-              <p>
-                Local demo only. Use a fictional email. Profiles are accessible
-                by email without a password on this browser.
-              </p>
-              {modal === "register" && (
-                <>
-                  <Field label="Full name" name="name" />
-                  <Field
-                    label="Role"
-                    name="role"
-                    options={["Customer", "Transporter"]}
-                    defaultValue={
-                      pending && pending !== "post" ? "Transporter" : "Customer"
-                    }
-                  />
-                </>
-              )}
-              <Field label="Email" name="email" type="email" />
-              <button className="btn">
-                {modal === "login" ? "Log in" : "Sign up"}
-              </button>
-              <button
-                type="button"
-                className="green"
-                onClick={() => open(modal === "login" ? "register" : "login")}
-              >
-                {modal === "login"
-                  ? "Create a profile"
-                  : "Already registered? Log in"}
-              </button>
-            </form>
           )}
           {modal === "post" && (
             <form onSubmit={submit}>
@@ -297,7 +240,7 @@ export function DemoProvider({ children }) {
                 </>
               ) : offer ? (
                 <p className="green">Offer submitted · {money(offer.price)}</p>
-              ) : user?.role === "Transporter" ? (
+              ) : canOffer ? (
                 <form onSubmit={submit}>
                   <Field
                     label="Your offer (PKR)"
@@ -314,8 +257,7 @@ export function DemoProvider({ children }) {
                 <button
                   className="btn"
                   onClick={() => {
-                    setPending(load.id);
-                    open("login");
+                    nav("/login", { state: { demo: load.id } });
                   }}
                 >
                   Log in to make an offer

@@ -8,7 +8,7 @@ Dispatch AI connects customers and carriers through a freight marketplace. A cus
 
 ## Current status
 
-The React web prototype runs independently of the [FastAPI backend](backend/README.md). It uses browser storage, fictional profiles and synthetic freight listings. Anyone using the same browser profile can access the demo data. Use fictional information only. Clearing site storage removes local profiles, bookings and postings.
+React uses [FastAPI](backend/README.md) for account registration, sessions, profiles, role navigation and read-only workspace data. The public freight board and Demo activity use separate browser-local sample data. Use fictional cargo only in the demo. Legacy email-only profiles cannot log in.
 
 FastAPI serves /health, /api/v1/health, /api/v1/health/db and /docs. [PostgreSQL and Alembic](backend/POSTGRESQL.md) manage [33 mapped tables and company access policies](backend/MODELS.md). [Authentication and role checks](backend/AUTH.md) and [company onboarding](backend/ONBOARDING.md) are available. [Fleet records and private uploads](backend/FLEET.md) are available. [Customer shipments and eligible load search](backend/LOADS.md) are available. [Transporter offers and comparison](backend/OFFERS.md) are available. [Offer acceptance and booking history](backend/BOOKINGS.md) are available through FastAPI. [Company dispatch and driver updates](backend/TRIPS.md) are available through FastAPI. [Trip expenses and owner profit reports](backend/EXPENSES.md) are available through FastAPI. Optimization and the mobile client are planned. The SQL design and OpenAPI contract are review and testing artifacts. They are not connected to the demo.
 
@@ -36,14 +36,14 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open the local address printed by Vite, normally http://localhost:5173. Stay on the same origin and browser profile throughout the walkthrough. No database, API credentials or mobile emulator are needed.
+Open the local address printed by Vite, normally http://localhost:5173. Stay on the same origin and browser profile throughout the walkthrough. Start PostgreSQL and FastAPI using the [web setup guide](frontend-web/README.md) before signing in.
 
 ### Walkthrough
 
 1. Choose **Post a load**. Register as a customer using a fictional email. Publish a shipment with a future pickup date and a demo budget in whole PKR.
 2. Log out using the profile menu. Register a transporter with a different fictional email.
-3. Search for the route, submit a quote and check **My offers**.
-4. Log back in as the customer. Open **My loads**, accept the offer and refresh to verify the booking. Use a shipment you posted so you can act as its owner.
+3. Search for the route, submit a quote and check **Demo activity**.
+4. Log back in as the customer. Open **Demo activity**, accept the offer and refresh to verify the booking. Use a shipment you posted so you can act as its owner.
 
 ### Build and test
 
@@ -57,7 +57,7 @@ npm.cmd test
 if ($LASTEXITCODE -ne 0) { throw 'Browser test failed' }
 ```
 
-The browser test covers route search, customer posting, a transporter quote, acceptance and persistence after refresh. It cannot validate server permissions or concurrent bookings.
+The browser tests use mocked authentication to cover session rotation, role navigation, route search, customer posting, a transporter quote, acceptance and persistence after refresh. It cannot validate server permissions or concurrent bookings.
 
 ## Design decisions
 

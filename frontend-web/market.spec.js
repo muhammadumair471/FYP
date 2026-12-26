@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+﻿import { test, expect } from "./auth.fixture";
 import { date } from "./src/market";
 test("search and book freight", async ({ page: p }) => {
   const click = (t) => p.getByText(t, { exact: true }).first().click();
@@ -6,7 +6,7 @@ test("search and book freight", async ({ page: p }) => {
   const dialog = p.locator("dialog");
   const submit = () => dialog.locator("form .btn").click();
   const logout = async (name) => {
-    await click(name);
+    await p.getByRole("button", { name: "Profile menu for " + name }).click();
     await click("Log out");
   };
   await p.goto("/");
@@ -23,9 +23,10 @@ test("search and book freight", async ({ page: p }) => {
   await expect(p.locator(".card")).toHaveCount(1);
   await p.goto("/");
   await p.locator(".hero button").click();
-  await fill("name", "Aisha");
+  await fill("full_name", "Aisha");
   await fill("email", "a@example.com");
-  await submit();
+  await fill("password", "Fictional password");
+  await p.locator(".auth-form .btn").click();
   for (const [k, v] of Object.entries({
     from: "Quetta",
     to: "Lahore",
@@ -37,21 +38,26 @@ test("search and book freight", async ({ page: p }) => {
     await dialog.locator('[name="' + k + '"]').fill(v);
   await submit();
   await logout("Aisha");
-  await click("Sign up");
-  await fill("name", "Ali");
+  await click("Create an account");
+  await fill("full_name", "Ali");
   await fill("email", "b@example.com");
-  await dialog.locator("select").selectOption("Transporter");
-  await submit();
+  await fill("password", "Fictional password");
+  await click("Transporter");
+  await p.locator(".auth-form .btn").click();
+  await p.waitForURL("**/dashboard");
+  await p.goto("/loads");
   await p.locator(".card").first().click();
   await fill("price", "47000");
   await submit();
   await expect(dialog).toContainText("Offer submitted");
   await p.keyboard.press("Escape");
   await logout("Ali");
-  await click("Log in");
+  await p.waitForURL("**/login");
   await fill("email", "a@example.com");
-  await submit();
-  await p.goto("/dashboard");
+  await fill("password", "Fictional password");
+  await p.locator(".auth-form .btn").click();
+  await p.waitForURL("**/dashboard");
+  await p.goto("/demo/activity");
   await p.locator(".card").first().click();
   await click("Accept");
   await expect(dialog).toContainText("Booking confirmed");

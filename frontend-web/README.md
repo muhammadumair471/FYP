@@ -1,62 +1,72 @@
-# Dispatch AI web shell
+# Dispatch AI web client
 
-The JavaScript web client runs without a backend. The landing page retains the existing marketplace demo. No private fleet, admin or mobile screens are included in this milestone.
+The React shell uses FastAPI accounts, grants and read-only workspace views. The homepage and /loads remain a separate **Demo** marketplace. Posting, quoting and acceptance in that preview stay on this browser and do not create server records. Use only fictional freight there. Existing email-only demo profiles cannot authenticate. The older dispatch-demo-v1 storage key is left untouched.
 
-## Run in Windows PowerShell
+## Windows PowerShell
 
-Open the existing project in VS Code. For a fresh checkout, run the following from PowerShell. Node 22.20.0 and npm 10.9.3 were used for verification.
+For a fresh machine follow [database setup](../backend/POSTGRESQL.md), [backend installation](../backend/README.md) and [auth configuration](../backend/AUTH.md) first. The commands below use the existing local cluster and Python environment. Skip servers already running. No new dependencies are required.
+
+### Terminal 1 — database and API
 
 ~~~powershell
-Set-Location 'C:\Users\umair\Desktop\FYP\dispatch-ai\frontend-web'
-node --version
-npm.cmd --version
-npm.cmd ci
-if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
-npm.cmd run dev -- --strictPort
+Set-Location 'C:\Users\umair\Desktop\FYP\dispatch-ai\backend'
+$pg = Join-Path $env:LOCALAPPDATA 'DispatchAI'
+$ctl = Join-Path $pg 'pgsql\bin\pg_ctl.exe'
+& $ctl -D "$pg\data" status
+if ($LASTEXITCODE -eq 3) { & $ctl -D "$pg\data" -l "$pg\postgres.log" -w start }
+if ($LASTEXITCODE) { throw 'Database unavailable' }
+$py = '.\.venv\Scripts\python.exe'
+& $py -m alembic upgrade head
+if ($LASTEXITCODE) { throw 'Migration failed' }
+& $py -m scripts.grant_runtime
+if ($LASTEXITCODE) { throw 'Permission setup failed' }
+& $py -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ~~~
 
-For the already installed project, skip npm.cmd ci. Open http://localhost:5173/ and use Ctrl+C in the running terminal to stop Vite. If the port is busy, check whether the existing server is already running before starting a second one.
-
-The home screen shows the Dispatch AI logo, a Pakistani truck, freight search, and sample listings marked Demo. At widths up to 1000 px the links collapse into a menu. Tab enters the menu after opening it. Escape closes it and returns focus. Find loads opens /loads. The local profile dashboard at /dashboard redirects guests home. Unknown routes also return home. BrowserRouter requires an index.html fallback for frontend routes in deployment. Preserve /api/v1 for the backend.
-
-## Dependencies and styling
-
-React Router and Lucide were present. The only added package was Axios, installed with npm.cmd install axios. The committed lockfile fixes the dependency versions for fresh installs. Avoid scaffolding another Vite project in this directory.
-
-This project follows the [official Tailwind Vite guide](https://tailwindcss.com/docs/installation/using-vite). Tailwind CSS 4 uses tailwindcss and @tailwindcss/vite. The plugin in [vite.config.js](vite.config.js) runs alongside React. The first line of [src/style.css](src/style.css) imports tailwindcss. Tailwind detects classes automatically. This setup does not require the legacy init -p command, a manual content list, PostCSS configuration or the three Tailwind 3 directives.
-
-## File map
-
-| File | Purpose |
-|---|---|
-| [package.json](package.json) and [lockfile](package-lock.json) | Dependencies and npm commands |
-| [src/main.jsx](src/main.jsx) | Browser router, local demo provider, font and styles |
-| [src/routes/AppRoutes.jsx](src/routes/AppRoutes.jsx) | Home, listing and dashboard route definitions |
-| [src/layouts/SiteLayout.jsx](src/layouts/SiteLayout.jsx) | Shared header, skip link and nested route outlet |
-| [src/components/Brand.jsx](src/components/Brand.jsx) | Wordmark and home link |
-| [src/components/Navigation.jsx](src/components/Navigation.jsx) | Active routes, responsive menu and profile actions |
-| [src/components/RouteSearch.jsx](src/components/RouteSearch.jsx) | Route and vehicle search using query parameters |
-| [src/components/Dialog.jsx](src/components/Dialog.jsx) | Accessible dialog and form controls |
-| [src/pages/LandingPage.jsx](src/pages/LandingPage.jsx) | Branded introduction and local listings preview |
-| [src/pages/LoadBoard.jsx](src/pages/LoadBoard.jsx) | Existing marketplace and personal demo listings |
-| [src/context/DemoContext.jsx](src/context/DemoContext.jsx) | Demo state, forms and booking actions |
-| [src/hooks/useDemo.js](src/hooks/useDemo.js) | Shared context access |
-| [src/services/api.js](src/services/api.js) | Axios client for future integration |
-| [src/utils/format.js](src/utils/format.js) | PKR and date formatting |
-| [src/market.js](src/market.js) | Existing local storage and fixture rules |
-| [shell.spec.js](shell.spec.js) and [market.spec.js](market.spec.js) | Navigation and booking regression tests |
-
-The Axios client defaults to /api/v1 and accepts a public VITE_API_BASE_URL override. No API calls run yet. Never put tokens, passwords or private keys in a VITE_ variable. The demo uses browser-local data and fictional profiles. A client-side redirect is only a navigation convenience. Real authentication and company permissions require the backend.
-
-## Verify in a second PowerShell window
+### Terminal 2 — React
 
 ~~~powershell
 Set-Location 'C:\Users\umair\Desktop\FYP\dispatch-ai\frontend-web'
-npm.cmd ls react react-dom react-router-dom axios lucide-react vite tailwindcss @tailwindcss/vite --depth=0
+if (!(Test-Path .\node_modules\.bin\vite.cmd)) { npm.cmd ci }
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+~~~
+
+Open http://localhost:5173/login. Keep both terminals running. Vite proxies /api/v1 to http://127.0.0.1:8000. The optional DISPATCH_API_TARGET environment variable changes the development proxy target. VITE_API_BASE_URL defaults to /api/v1. Use only a trusted public URL in Vite configuration. Never include a signing key, database URL, password or other secret. Restart Vite after changing environment files.
+
+The backend CORS_ORIGINS must include the precise browser origin, e.g. http://localhost:5173. Keep the same hostname when testing. In production use HTTPS and route /api/v1 to FastAPI before the React index.html fallback. Preserve Origin, Set-Cookie, Authorization and X-CSRF-Token. For separate hosts use credentialed, same-site HTTPS with explicit origins. The refresh cookie path is /api/v1/auth. If a browser rejects Secure cookies over loopback HTTP, use local HTTPS and configure that origin.
+
+### Terminal 3 — verification
+
+~~~powershell
+Set-Location 'C:\Users\umair\Desktop\FYP\dispatch-ai\frontend-web'
+Invoke-RestMethod http://localhost:5173/api/v1/health/db
 npm.cmd run build
-if ($LASTEXITCODE -ne 0) { throw 'Production build failed' }
+if ($LASTEXITCODE) { throw 'Build failed' }
 npm.cmd test -- --workers=1
-if ($LASTEXITCODE -ne 0) { throw 'Browser verification failed' }
+if ($LASTEXITCODE) { throw 'Browser tests failed' }
 ~~~
 
-Playwright uses installed Microsoft Edge. Expect a production bundle in dist and four passing tests covering 360, 768 and 1366 px navigation plus the existing customer and transporter journey. These are browser checks against local demo data.
+Playwright uses installed Microsoft Edge. Browser regression tests use fictional API responses. They never create accounts on the configured API. Use the manual checks below against a development database for an integrated test.
+
+## Manual checks
+
+1. Open /profile while signed out. Expect /login. Try incorrect credentials and verify a generic error. Use Create an account with a fresh test email, a full name and a unique 12–128 character passphrase containing at least four distinct characters. Only Customer and Transporter are public registration choices.
+2. Confirm the original protected page opens after sign-in. Open the profile menu, select Workspace, then My shipments as a customer. The empty state is expected for a new account. Visit /dashboard on a transporter account and check available loads, offers, carrier bookings and personal vehicles.
+3. Reload a protected page. Expect POST /auth/refresh followed by profile and grant requests. Check cookie attributes in browser tools without copying credentials. Access JWTs live in memory. The rotating refresh cookie is Secure, HttpOnly and SameSite Strict. Only the separate CSRF proof uses sessionStorage. A new tab without that proof requires login. Login and logout signal other open tabs to clear their session. Web Locks serialize rotation where available. Reauthenticate if a duplicated tab loses its proof.
+4. With existing test memberships select Refresh roles. Verify each company has separate navigation for owner, dispatcher or driver. Only authorized company transporters see company bidding links. Owners can read fleet profit. Drivers can read their assignments. Admin access displays current grant information only. Admin verification endpoints are pending. The backend enforces authorization on every data request.
+5. As a customer enter /dashboard/admin/personal/roles. Expect an unavailable section. Try a different company's workspace URL and verify no records appear. At phone width check the menu, keyboard navigation, Escape and profile dropdown.
+6. Stop the API temporarily. Check login errors and section retry. Successful logout revokes the session. If the server is unavailable the app clears local access and warns that revocation could not be confirmed. An expired or rejected refresh returns to login. Concurrent 401s share one refresh. Only GET requests are automatically retried once.
+7. In Demo activity, keep sample information fictional. The demo stores only sample activity and account identifiers for attribution. Clearing demo storage never deletes a backend account.
+
+## Changed files
+
+| Files | Purpose |
+| --- | --- |
+| [.env.example](.env.example), [Vite config](vite.config.js), [ignore rules](../.gitignore) | Public configuration and local API proxy |
+| [Axios and session state](src/services/api.js), [React hook](src/hooks/useSession.js) | Login, refresh, authenticated requests, role loading and logout |
+| [Auth page](src/pages/AuthPage.jsx), [profile menu](src/components/ProfileMenu.jsx), [navigation](src/components/Navigation.jsx), [styles](src/shell.css) | Forms, errors, responsive layout and account actions |
+| [Routes](src/routes/AppRoutes.jsx), [role groups](src/routes/workspaces.js), [workspace](src/layouts/Workspace.jsx) | Protected routes, company scopes, profile and live views |
+| [Demo context](src/context/DemoContext.jsx), [fixtures](src/market.js) | Preserve fictional freight without local authentication |
+| [Auth fixture](auth.fixture.js), [auth tests](auth.spec.js), [shell tests](shell.spec.js), [market test](market.spec.js) | Session, mobile, keyboard and demo regression coverage |
+| [Root README](../README.md), [API README](../backend/README.md), this guide | Setup and integration boundaries |

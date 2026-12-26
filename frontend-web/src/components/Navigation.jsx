@@ -1,11 +1,12 @@
 import { useRef, useState, useEffect } from "react";
-import { NavLink } from "react-router-dom";
-import { ArrowRight, Menu, UserRound, X } from "lucide-react";
+import ProfileMenu from "./ProfileMenu";
+import { Link, NavLink } from "react-router-dom";
+import { ArrowRight, Menu, X } from "lucide-react";
 import Brand from "./Brand";
 import { useDemo } from "../hooks/useDemo";
 
 export default function Navigation() {
-  const { user, open, post, dashboard } = useDemo();
+  const { user, open, post } = useDemo();
   const [expanded, setExpanded] = useState(false);
   const header = useRef(null);
   const toggle = useRef(null);
@@ -40,24 +41,15 @@ export default function Navigation() {
         <Brand />
         <div className="flex items-center gap-5 order-3">
           {user ? (
-            <button className="btn" onClick={() => show(() => open("account"))}>
-              <UserRound />
-              {user.name.split(" ")[0].slice(0, 12)}
-            </button>
+            <ProfileMenu />
           ) : (
             <>
-              <button
-                className="login"
-                onClick={() => show(() => open("login"))}
-              >
+              <Link className="login" to="/login">
                 Log in
-              </button>
-              <button
-                className="btn"
-                onClick={() => show(() => open("register"))}
-              >
+              </Link>
+              <Link className="btn" to="/register">
                 Sign up <ArrowRight />
-              </button>
+              </Link>
             </>
           )}
           <button
@@ -78,9 +70,11 @@ export default function Navigation() {
         >
           <NavLink to="/">Home</NavLink>
           <NavLink to="/loads">Find loads</NavLink>
-          <button onClick={() => show(post)}>Post a load</button>
+          {(!user || user.role === "Customer") && (
+            <button onClick={() => show(post)}>Post a load</button>
+          )}
           <button onClick={() => show(() => open("help"))}>How it works</button>
-          {user && <NavLink to="/dashboard">{dashboard}</NavLink>}
+          {user && <NavLink to="/dashboard">Workspace</NavLink>}
         </nav>
       </div>
     </header>

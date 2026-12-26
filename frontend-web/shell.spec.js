@@ -35,6 +35,6 @@ for (const width of [360, 768, 1366]) {
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await page.goto("/dashboard");
-    await expect(page).toHaveURL("/");
+    await expect(page).toHaveURL("/login");
   });
 }

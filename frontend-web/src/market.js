@@ -32,10 +32,26 @@ export const cities = [
     "Bahawalpur",
   ]),
 ].sort();
-const key = "dispatch-demo-v1";
+const key = "dispatch-demo-v2";
 export function read() {
-  const data = JSON.parse(localStorage.getItem(key)) ?? {
-    profiles: [],
+  let stored;
+  try {
+    const candidate = JSON.parse(localStorage.getItem(key));
+    if (
+      Array.isArray(candidate?.loads) &&
+      candidate.loads.every(
+        (l) =>
+          Array.isArray(l?.offers) &&
+          ["id", "from", "to", "truck", "date", "goods"].every(
+            (field) => typeof l[field] === "string",
+          ),
+      )
+    )
+      stored = candidate;
+  } catch {
+    /* Public preview still works with browser storage disabled. */
+  }
+  const data = stored ?? {
     loads: samples.map(([from, to, goods, kg, truck, budget], i) => ({
       id: String(i),
       from,

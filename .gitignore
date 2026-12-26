@@ -4,6 +4,7 @@
 *.env
 *.env.*
 !/backend/.env.example
+!/frontend-web/.env.example
 .envrc
 .npmrc
 .pypirc
