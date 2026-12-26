@@ -8,14 +8,15 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 MESSAGES = {
+    400: ("INVALID_CURSOR", "Invalid or expired page cursor."),
     401: ("UNAUTHENTICATED", "Invalid or expired credentials."),
     403: ("FORBIDDEN", "Permission denied."),
     404: ("NOT_FOUND", "Resource unavailable."),
-    409: ("CONFLICT", "Account cannot be registered."),
+    409: ("CONFLICT", "The request conflicts with existing data or permissions."),
     415: ("UNSUPPORTED_MEDIA", "Send application/json."),
     422: (
         "VALIDATION_FAILED",
-        "Check the supplied fields. Passwords require 12–128 characters and at least four distinct characters.",
+        "Check the supplied fields and required headers.",
     ),
     429: ("RATE_LIMITED", "Try again later."),
     503: ("UNAVAILABLE", "Service unavailable."),
@@ -65,6 +66,6 @@ def install_handlers(app: FastAPI):
         ):
             return error(415)
         response = await call_next(request)
-        if path.startswith(("/api/v1/auth/", "/api/v1/users/me")):
+        if path.startswith(("/api/v1/auth/", "/api/v1/users/me", "/api/v1/companies")):
             response.headers["Cache-Control"] = "no-store"
         return response

@@ -36,6 +36,7 @@ class PostgreSQLTests(unittest.TestCase):
     def setUpClass(cls):
         cls.engine = owner_engine()
         cls.addClassCleanup(cls.engine.dispose)
+        cls.addClassCleanup(get_session_factory().kw["bind"].dispose)
 
     def test_marketplace(self):
         with Session(self.engine) as session:

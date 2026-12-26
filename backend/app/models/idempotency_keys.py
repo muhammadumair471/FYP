@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import UUID
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -28,6 +29,7 @@ class IdempotencyKey(Record, Base):
     operation: Mapped[str] = mapped_column(sa.Text)
     retry_key: Mapped[UUID] = mapped_column()
     request_digest: Mapped[str] = mapped_column(sa.Text)
+    response: Mapped[dict | None] = mapped_column(JSONB)
     result_id: Mapped[UUID | None] = mapped_column()
     expires_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True))
 

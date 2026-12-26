@@ -92,7 +92,7 @@ def require_company(*allowed: CompanyRole, bid: bool = False):
                     "driver": member.is_driver,
                 }
                 if (allowed and not any(flags[role] for role in allowed)) or (
-                    bid and not member.can_bid
+                    bid and (not member.can_bid or "transporter" not in user.roles)
                 ):
                     raise HTTPException(403)
                 yield db

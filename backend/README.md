@@ -1,6 +1,6 @@
 # Dispatch AI backend
 
-This is the web-first FastAPI foundation. The [PostgreSQL guide](POSTGRESQL.md) covers server startup, roles, Alembic migrations and rollback. See [database models, tenant access and fictional demo data](MODELS.md). See [authentication and permissions](AUTH.md) for the signing key and integration tests. The [business API contract](../docs/api/v1/README.md) describes future work. The React demo still uses browser storage.
+This is the web-first FastAPI foundation. The [PostgreSQL guide](POSTGRESQL.md) covers server startup, roles, Alembic migrations and rollback. See [database models, tenant access and fictional demo data](MODELS.md). See [authentication and permissions](AUTH.md) for the signing key and integration tests. See [profile and company onboarding](ONBOARDING.md) for membership APIs. The [business API contract](../docs/api/v1/README.md) describes future work. The React demo still uses browser storage.
 
 ## Windows PowerShell setup
 
@@ -54,7 +54,7 @@ Both health paths return HTTP 200 with `{"status":"ok"}`. Open [Swagger UI](http
 ## Configuration
 
 - [app/core/config.py](app/core/config.py) uses pydantic-settings. Environment variables override backend/.env. Restart after editing settings. Never commit private configuration. [The example](.env.example) contains only development origins and a commented DSN template.
-- CORS_ORIGINS is a JSON array of exact browser origins. The example covers Vite on port 5173 and Expo Web on 8081 for both localhost and 127.0.0.1. Replace entries if the dev server uses another port. Include the scheme and omit paths, query strings and credentials. Wildcards are rejected. With no setting the list is empty. Use only trusted HTTPS origins in deployment. GET and POST support credentialed requests from allowed origins.
+- CORS_ORIGINS is a JSON array of exact browser origins. The example covers Vite on port 5173 and Expo Web on 8081 for both localhost and 127.0.0.1. Replace entries if the dev server uses another port. Include the scheme and omit paths, query strings and credentials. Wildcards are rejected. With no setting the list is empty. Use only trusted HTTPS origins in deployment. GET, POST, PATCH and DELETE support credentialed requests from allowed origins.
 - Native Expo clients do not rely on browser CORS. The loopback server is for this computer only. A physical phone would require a reachable development host and network configuration. No LAN listener is enabled here.
 - DATABASE_URL is required for database health. MIGRATION_DATABASE_URL belongs only in .env.migrations or the migration environment. [app/database/session.py](app/database/session.py) constructs a SQLAlchemy session factory lazily using psycopg 3. Use postgresql+psycopg with credentials supplied privately. A database operation needs a real configured server. Future writes must open an explicit transaction and enforce authorization and tenant isolation before accessing records. No tables or migrations are applied at startup.
 

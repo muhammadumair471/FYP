@@ -26,7 +26,7 @@ Use registered capacity_kg for each vehicle. Booking payment fields record direc
 
 ## Trust boundary
 
-Run the API with the restricted DATABASE_URL login. Never expose SQL access or use the migration owner for web requests. The owner has administrative policies across companies. The grant command assumes a dedicated login with no previous broad grants. It grants selected reads and, at revision 0003, execution of [authentication functions](AUTH.md).
+Run the API with the restricted DATABASE_URL login. Never expose SQL access or use the migration owner for web requests. The owner has administrative policies across companies. The grant command assumes a dedicated login with no previous broad grants. It grants selected reads and, from revision 0003 onward, execution of [authentication functions](AUTH.md).
 
 For a private request, pass the authenticated user UUID and requested company UUID to company_session. Obtain the actor from verified server state. The helper sets transaction-local PostgreSQL settings, checks active membership and uses a fresh ORM session. Finish all queries in that context. Do not reuse loaded objects across requests. Database policies filter rows even for direct primary-key queries. Drivers cannot browse fleet rosters. Cost access is owner-only under the current policies.
 
@@ -57,7 +57,7 @@ try {
 }
 ~~~
 
-Expect 0003 (head), no pending upgrade operations and 19 passing tests plus seven skipped scratch-only authentication tests. Without the test flag the six fixture tests also skip. See [the full isolated test command](AUTH.md). Test changes roll back on session close.
+Expect 0004 (head), no pending upgrade operations and 19 passing tests plus skipped scratch-only authentication and onboarding tests. Without the test flag the six fixture tests also skip. See [the full isolated test command](AUTH.md). Test changes roll back on session close.
 
 All samples are fictional. Seven users have disabled password markers. Two companies each have two drivers and two Mazda vehicles with different synthetic capacities, a planned internal trip and a pending expense. Two open loads each have two invented quotes. No amount represents a market rate. The command refuses non-local hosts and existing unrelated account datasets. It skips insertion when the demo customer exists and does not repair edited fixtures or refresh dates.
 

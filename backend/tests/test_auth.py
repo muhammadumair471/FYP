@@ -35,15 +35,20 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
         config = Settings(jwt_secret=self.secret, cors_origins=[ORIGIN])
         self.engine = owner_engine()
         self.addCleanup(self.engine.dispose)
-        from app.database.session import postgres_url
+        from app.database.session import get_engine, postgres_url
 
         url = postgres_url(config.database_url)
+        self.addCleanup(get_engine(config.database_url).dispose)
         self.assertTrue(url.database.startswith("dispatch_scratch_"))
         self.assertEqual(
             (url.host, url.port, url.database),
             (self.engine.url.host, self.engine.url.port, self.engine.url.database),
         )
         app = create_app(config)
+        app.get(
+            "/company/{company_id}/bid",
+            dependencies=[Depends(require_company(bid=True))],
+        )(allowed)
         for role in ("admin", "customer", "transporter"):
             app.get("/check/" + role, dependencies=[Depends(require_role(role))])(
                 allowed
@@ -199,7 +204,7 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
         with self.engine.begin() as db:
             db.execute(
                 text(
-                    "UPDATE dispatch.company_members SET is_owner=true,is_dispatcher=true WHERE user_id=:id"
+                    "UPDATE dispatch.company_members SET is_owner=true,is_dispatcher=true,can_bid=true WHERE user_id=:id"
                 ),
                 {"id": self.actor},
             )
@@ -207,6 +212,14 @@ class AuthTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(
                 (await self.get(self.company + "/" + role)).status_code, 200
             )
+        self.assertEqual((await self.get(self.company + "/bid")).status_code, 403)
+        activated = await self.client.post(
+            ME + "/roles",
+            json={"role": "transporter"},
+            headers={**self.headers, "Idempotency-Key": str(uuid4())},
+        )
+        self.assertEqual(activated.status_code, 200)
+        self.assertEqual((await self.get(self.company + "/bid")).status_code, 200)
         roles = (await self.get(ME + "/roles")).json()["memberships"][0]["roles"]
         self.assertEqual(set(roles), {"owner", "dispatcher", "driver"})
         self.assertEqual(

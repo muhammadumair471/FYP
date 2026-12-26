@@ -31,7 +31,7 @@ if ($LASTEXITCODE) { throw 'Check failed' }
 & $python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ~~~
 
-Only start Uvicorn if the port is free. [Swagger](http://127.0.0.1:8000/docs) shows the live schemas. The [test runner](scripts/test_auth.py) uses the local 127.0.0.1 cluster and the postgres password from the private DispatchAI admin.env or DISPATCH_TEST_ADMIN_PASSWORD. It creates a randomly named database, migrates, grants access, seeds fictional fixtures, runs 26 tests and drops only that copy. Standard unittest discovery skips live tests unless enabled. Never supply administrator credentials to FastAPI.
+Only start Uvicorn if the port is free. [Swagger](http://127.0.0.1:8000/docs) shows the live schemas. The [test runner](scripts/test_auth.py) uses the local 127.0.0.1 cluster and the postgres password from the private DispatchAI admin.env or DISPATCH_TEST_ADMIN_PASSWORD. It creates a randomly named database, migrates, grants access, seeds fictional fixtures, runs the full test suite and drops only that copy. Standard unittest discovery skips live tests unless enabled. Never supply administrator credentials to FastAPI.
 
 ## HTTP contract under /api/v1
 
@@ -56,9 +56,9 @@ Registration normalizes email, trims names and rejects unexpected fields. Use 12
 
 ## Permissions
 
-[Dependencies](app/auth/dependencies.py) resolve current_user from the bearer token and check live session and account status. require_role accepts any listed global grant (customer, transporter, admin). Admin has no tenant bypass. Public registration starts with one role. Additional grants require trusted provisioning. No role management endpoint is exposed.
+[Dependencies](app/auth/dependencies.py) resolve current_user from the bearer token and check live session and account status. require_role accepts any listed global grant (customer, transporter, admin). Admin has no tenant bypass. Public registration starts with one role. Use [onboarding](ONBOARDING.md) to activate another public role or manage company invitations. Admin requires trusted provisioning.
 
-On routes with a company_id path parameter, use require_company("owner", "dispatcher") for operations, require_company("owner") for costs or require_company("driver") for drivers. Owner means Fleet Owner. Set bid=True to require bidding authority. Use the yielded [scoped session](app/database/tenant.py) for private queries. Driver endpoints must also filter by assignment. Current policies withhold fleet-wide reads from drivers. Future driver queries need narrow database permissions.
+On routes with a company_id path parameter, use require_company("owner", "dispatcher") for operations, require_company("owner") for costs or require_company("driver") for drivers. Owner means Fleet Owner. Set bid=True to require both the transporter role and company bidding authority. Use the yielded [scoped session](app/database/tenant.py) for private queries. Driver endpoints must also filter by assignment. Current policies withhold fleet-wide reads from drivers. Future driver queries need narrow database permissions.
 
 [Routes](app/auth/routes.py), [schemas](app/auth/schemas.py), [errors](app/auth/errors.py) and [limits](app/auth/limits.py) implement the HTTP boundary. [Migration 0003](migrations/versions/0003_auth.py) adds functions for the trusted API login via [runtime grants](scripts/grant_runtime.py). Never give end users database access. Downgrading to 0002 removes authentication functions and preserves sessions and accounts. Revoke sessions before rollback if needed. Reapply grants after upgrading.
 
