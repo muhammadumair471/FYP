@@ -11,28 +11,38 @@ from PIL import Image, ImageOps
 MAX_BYTES = 5_000_000
 
 
-class UploadLimit:
-    """Bound multipart bytes, including chunked requests, before parsing."""
+MAX_REQUEST_BYTES = 1024 * 1024
+
+
+class RequestLimit:
+    """Bound API writes before parsing, including chunked requests."""
 
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if (
-            scope["type"] != "http"
-            or scope["method"] != "POST"
-            or not scope["path"].rstrip("/").endswith(("/documents", "/images"))
-        ):
+        if scope["type"] != "http" or scope["method"] not in {
+            "POST",
+            "PATCH",
+            "PUT",
+            "DELETE",
+        }:
             return await self.app(scope, receive, send)
+        upload = scope["method"] == "POST" and scope["path"].rstrip("/").endswith(
+            ("/documents", "/images")
+        )
+        limit = MAX_BYTES + 16384 if upload else MAX_REQUEST_BYTES
         data = bytearray()
         while True:
             message = await receive()
             if message["type"] == "http.disconnect":
                 return
-            if len(data) + len(message["body"]) > MAX_BYTES + 16384:
+            if len(data) + len(message["body"]) > limit:
                 from app.auth.errors import error
 
-                return await error(413)(scope, receive, send)
+                return await error(413, detail=None if upload else "REQUEST_TOO_LARGE")(
+                    scope, receive, send
+                )
             data.extend(message["body"])
             if not message.get("more_body"):
                 break

@@ -26,9 +26,15 @@ MESSAGES = {
 
 def error(status: int, headers=None, detail=None):
     code, message = MESSAGES.get(status, ("REQUEST_FAILED", "Request failed."))
+    if status == 413 and detail == "REQUEST_TOO_LARGE":
+        code, message = detail, "Request exceeds the allowed size."
     if status == 409 and detail in ("LOAD_ALREADY_BOOKED", "OFFER_STALE"):
         code = detail
-    extra = {"Cache-Control": "no-store", **(headers or {})}
+    extra = {
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        **(headers or {}),
+    }
     if status == 401:
         extra["WWW-Authenticate"] = "Bearer"
     return JSONResponse(
@@ -69,18 +75,7 @@ def install_handlers(app: FastAPI):
         ):
             return error(415)
         response = await call_next(request)
-        if path.startswith(
-            (
-                "/api/v1/auth/",
-                "/api/v1/users/me",
-                "/api/v1/companies",
-                "/api/v1/locations",
-                "/api/v1/loads",
-                "/api/v1/offers",
-                "/api/v1/bookings",
-                "/api/v1/marketplace/",
-                "/api/v1/vehicle-categories",
-            )
-        ):
+        if path.startswith("/api/v1/"):
             response.headers["Cache-Control"] = "no-store"
+            response.headers["X-Content-Type-Options"] = "nosniff"
         return response
