@@ -3,19 +3,17 @@
 import hmac
 import json
 from datetime import UTC, datetime, timedelta
-from time import time
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-import jwt
 from fastapi import HTTPException, Response
 from sqlalchemy import select, text
 
+from app.api.pagination import market_page
 from app.auth.security import digest
 from app.fleet.storage import DatabaseStorage, clean
 from app.loads.schemas import Cancelled, Listing, Photo, Shipment
 from app.models import Load, LoadImage, Location, VehicleCategory
-from app.onboarding.schemas import Page
 
 PK = ZoneInfo("Asia/Karachi")
 
@@ -101,29 +99,10 @@ class Loads:
                 )
                 where.append(f"{expr}=:{field}")
                 values[field] = filters[field]
-        if params.cursor:
-            try:
-                token = jwt.decode(
-                    params.cursor,
-                    self.secret,
-                    algorithms=["HS256"],
-                    audience="load-page",
-                    options={"require": ["exp"]},
-                )
-                if token["scope"] != scope:
-                    raise ValueError
-                values.update(
-                    when=datetime.fromisoformat(token["when"]), last=UUID(token["last"])
-                )
-            except (
-                jwt.InvalidTokenError,
-                ValueError,
-                KeyError,
-                TypeError,
-                OverflowError,
-            ):
-                raise HTTPException(400) from None
-            where.append("(created_at,id)<(:when,:last)")
+        for field, operator in (("min_weight_kg", ">="), ("max_weight_kg", "<=")):
+            if field in filters:
+                where.append(f"weight_kg{operator}:{field}")
+                values[field] = filters[field]
         # Select only fields in the chosen response, never full image rows or customer IDs.
         columns = [
             k for k in model.model_fields if not (model is Listing and k == "status")
@@ -132,25 +111,8 @@ class Loads:
             columns[columns.index("status")] = (
                 "CASE WHEN status='open' AND pickup_end<=now() THEN 'expired' ELSE status END AS status"
             )
-        sql = f"SELECT {','.join(columns)},created_at FROM {source} WHERE {' AND '.join(where) or 'true'} ORDER BY created_at DESC,id DESC LIMIT :n"
-        rows = self.db.execute(text(sql), values).mappings().all()
-        cursor = None
-        if len(rows) > params.limit:
-            rows = rows[:-1]
-            cursor = jwt.encode(
-                {
-                    "scope": scope,
-                    "aud": "load-page",
-                    "exp": int(time()) + 900,
-                    "when": rows[-1]["created_at"].isoformat(),
-                    "last": str(rows[-1]["id"]),
-                },
-                self.secret,
-                algorithm="HS256",
-            )
-        return Page(
-            items=[model.model_validate(row) for row in rows], next_cursor=cursor
-        )
+        sql = f"SELECT {','.join(columns)},created_at FROM {source} WHERE {' AND '.join(where) or 'true'}"
+        return market_page(self.db, self.secret, scope, params, sql, values, model)
 
     def image(self, lid, iid):
         doc = self.db.scalar(

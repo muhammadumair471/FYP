@@ -142,5 +142,21 @@ class Search(Paging):
     pickup_date: Day | None = None
 
 
+class Discovery(Search):
+    min_weight_kg: Kg | None = None
+    max_weight_kg: Kg | None = None
+    sort: Literal["newest", "pickup_asc", "weight_asc", "weight_desc"] = "newest"
+
+    @model_validator(mode="after")
+    def interval(self):
+        if (
+            self.min_weight_kg
+            and self.max_weight_kg
+            and self.min_weight_kg > self.max_weight_kg
+        ):
+            raise ValueError("Invalid weight range")
+        return self
+
+
 class History(Search):
     status: Status | None = None

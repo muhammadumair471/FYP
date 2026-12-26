@@ -196,6 +196,8 @@ def seed(db: Session) -> bool:
                 submitted_by=actor_id,
                 revision=1,
                 price_pkr=Decimal(100 + bidder),
+                estimated_pickup=load.pickup_start + timedelta(minutes=30),
+                estimated_delivery=load.pickup_end + timedelta(hours=4),
                 message="Fictional price for testing only",
                 status="submitted",
             )

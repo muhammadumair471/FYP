@@ -1640,6 +1640,8 @@ Draft only. Release slot and queue object cleanup.
 
 ## Quotations and acceptance
 
+> Revision 0007 implements operations 59–64. New submissions and revisions require estimated_pickup and estimated_delivery with UTC offsets. Currency defaults to PKR. See [the current examples and sort options](../../../backend/OFFERS.md). Acceptance is planned.
+
 ### 59 · GET /api/v1/loads/{loadId}/offers
 
 Compare quotations. **Access** Customer owning the load.
@@ -1664,7 +1666,10 @@ Only the customer can compare all quotes. Sort by price_pkr ascending then ID fo
       "carrier_id": "00000000-0000-4000-8000-000000000016",
       "carrier_name": "Demo Logistics",
       "price_pkr": "100.00",
-      "message": "Synthetic offer",
+      "currency": "PKR",
+      "estimated_pickup": "2032-03-11T11:00:00+05:00",
+      "estimated_delivery": "2032-03-11T17:00:00+05:00",
+      "message": "Fictional test offer only",
       "revision": 1,
       "status": "submitted",
       "created_at": "2032-03-11T10:00:00+05:00"
@@ -1697,7 +1702,10 @@ Never show competing offers.
       "carrier_id": "00000000-0000-4000-8000-000000000016",
       "carrier_name": "Demo Logistics",
       "price_pkr": "100.00",
-      "message": "Synthetic offer",
+      "currency": "PKR",
+      "estimated_pickup": "2032-03-11T11:00:00+05:00",
+      "estimated_delivery": "2032-03-11T17:00:00+05:00",
+      "message": "Fictional test offer only",
       "revision": 1,
       "status": "submitted",
       "created_at": "2032-03-11T10:00:00+05:00"
@@ -1723,7 +1731,10 @@ Lock open load, recheck expiry, active carrier, mandate, availability, actual kg
 ~~~json
 {
   "price_pkr": "100.00",
-  "message": "Synthetic offer"
+  "currency": "PKR",
+  "estimated_pickup": "2032-03-11T11:00:00+05:00",
+  "estimated_delivery": "2032-03-11T17:00:00+05:00",
+  "message": "Fictional test offer only"
 }
 ~~~
 
@@ -1736,7 +1747,10 @@ Lock open load, recheck expiry, active carrier, mandate, availability, actual kg
   "carrier_id": "00000000-0000-4000-8000-000000000016",
   "carrier_name": "Demo Logistics",
   "price_pkr": "100.00",
-  "message": "Synthetic offer",
+  "currency": "PKR",
+  "estimated_pickup": "2032-03-11T11:00:00+05:00",
+  "estimated_delivery": "2032-03-11T17:00:00+05:00",
+  "message": "Fictional test offer only",
   "revision": 1,
   "status": "submitted",
   "created_at": "2032-03-11T10:00:00+05:00"
@@ -1765,7 +1779,10 @@ Verify party and preserve historical revisions.
   "carrier_id": "00000000-0000-4000-8000-000000000016",
   "carrier_name": "Demo Logistics",
   "price_pkr": "100.00",
-  "message": "Synthetic offer",
+  "currency": "PKR",
+  "estimated_pickup": "2032-03-11T11:00:00+05:00",
+  "estimated_delivery": "2032-03-11T17:00:00+05:00",
+  "message": "Fictional test offer only",
   "revision": 1,
   "status": "submitted",
   "created_at": "2032-03-11T10:00:00+05:00"
@@ -1789,7 +1806,10 @@ Lock open load, recheck expiry, active carrier, mandate, availability, actual kg
 {
   "expected_revision": 1,
   "price_pkr": "100.00",
-  "message": "Synthetic offer"
+  "currency": "PKR",
+  "estimated_pickup": "2032-03-11T11:00:00+05:00",
+  "estimated_delivery": "2032-03-11T17:00:00+05:00",
+  "message": "Fictional test offer only"
 }
 ~~~
 
@@ -1802,7 +1822,10 @@ Lock open load, recheck expiry, active carrier, mandate, availability, actual kg
   "carrier_id": "00000000-0000-4000-8000-000000000016",
   "carrier_name": "Demo Logistics",
   "price_pkr": "100.00",
-  "message": "Synthetic offer",
+  "currency": "PKR",
+  "estimated_pickup": "2032-03-11T11:00:00+05:00",
+  "estimated_delivery": "2032-03-11T17:00:00+05:00",
+  "message": "Fictional test offer only",
   "revision": 2,
   "status": "submitted",
   "created_at": "2032-03-11T10:00:00+05:00"

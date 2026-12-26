@@ -9,12 +9,12 @@ from app.fleet.storage import single_file
 from app.loads.schemas import (
     Cancel,
     Cancelled,
+    Discovery,
     Draft,
     Edit,
     History,
     Listing,
     Photo,
-    Search,
     Shipment,
 )
 from app.loads.service import Loads
@@ -98,7 +98,9 @@ def remove_load_photo(load_id: UUID, image_id: UUID, service: Customer, retry: R
 
 
 @router.get("/loads")
-def browse_loads(service: Carrier, params: Annotated[Search, Query()]) -> Page[Listing]:
+def browse_loads(
+    service: Carrier, params: Annotated[Discovery, Query()]
+) -> Page[Listing]:
     return service.page(params)
 
 

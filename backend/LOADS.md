@@ -42,7 +42,7 @@ All calls use /api/v1 and a bearer token. Each write requires a UUID Idempotency
 | GET /loads | Eligible transporter searches listings using X-Carrier-Id. |
 | GET /marketplace/loads/{id} | Same eligibility and public fields as search |
 
-Lists accept limit (1–100, default 25) and cursor. Pass next_cursor unchanged with the same actor, carrier, parent and filters. Cursors expire in 15 minutes. Shipments support pickup_id, destination_id, category_id and pickup_date (YYYY-MM-DD). My loads also accepts status (draft, open, booked, expired, cancelled). Once the pickup window ends, an open listing disappears from search and reads as expired in customer history. Results sort by descending creation time and UUID.
+Lists accept limit (1–100, default 25) and cursor. Pass next_cursor unchanged with the same actor, carrier, parent and filters. Cursors expire in 15 minutes. Shipments support pickup_id, destination_id, category_id and pickup_date (YYYY-MM-DD). My loads also accepts status (draft, open, booked, expired, cancelled). Once the pickup window ends, an open listing disappears from search and reads as expired in customer history. Results default to descending creation time and UUID. [Carrier discovery](OFFERS.md) also supports min_weight_kg, max_weight_kg, sort=pickup_asc, sort=weight_asc and sort=weight_desc.
 
 ## Validation and privacy
 

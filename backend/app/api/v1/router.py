@@ -5,6 +5,7 @@ from app.auth.routes import router as auth_router
 from app.database.session import check_database
 from app.fleet.router import router as fleet_router
 from app.loads.router import router as loads_router
+from app.offers.router import router as offers_router
 from app.onboarding.router import router as onboarding_router
 
 router = APIRouter()
@@ -12,6 +13,7 @@ router.include_router(auth_router)
 router.include_router(onboarding_router)
 router.include_router(fleet_router)
 router.include_router(loads_router)
+router.include_router(offers_router)
 
 
 @router.get("/health", tags=["Health"])

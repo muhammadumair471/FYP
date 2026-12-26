@@ -214,9 +214,13 @@ def service(
         with db.begin():
             yield Onboarding(db, user, key(request))
     except DBAPIError as exc:
-        status = {"P0403": 403, "P0404": 404, "P0409": 409, "23505": 409}.get(
-            getattr(exc.orig, "sqlstate", None)
-        )
+        status = {
+            "P0403": 403,
+            "P0404": 404,
+            "P0409": 409,
+            "P0422": 422,
+            "23505": 409,
+        }.get(getattr(exc.orig, "sqlstate", None))
         if status:
             raise HTTPException(status) from None
         raise
