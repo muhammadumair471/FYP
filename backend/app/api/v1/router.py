@@ -1,4 +1,7 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request, Response
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.database.session import check_database
 
 router = APIRouter()
 
@@ -6,4 +9,18 @@ router = APIRouter()
 @router.get("/health", tags=["Health"])
 async def health() -> dict[str, str]:
     """Check API liveness without contacting PostgreSQL or other services."""
+    return {"status": "ok"}
+
+
+@router.get("/health/db", tags=["Health"], responses={503: {"description": "Database unavailable"}})
+def database_health(request: Request, response: Response) -> dict[str, str]:
+    """Execute SELECT 1 with the runtime credentials. Expose no connection details."""
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        ready = check_database(request.app.state.settings.database_url)
+    except (RuntimeError, ValueError, SQLAlchemyError):
+        ready = False
+    if not ready:
+        response.status_code = 503
+        return {"status": "unavailable"}
     return {"status": "ok"}

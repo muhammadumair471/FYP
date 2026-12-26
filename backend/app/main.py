@@ -7,6 +7,7 @@ from app.core.config import Settings, settings
 
 def create_app(config: Settings) -> FastAPI:
     application = FastAPI(title="Dispatch AI", version="1.0.0")
+    application.state.settings = config
     application.add_middleware(
         CORSMiddleware,
         allow_origins=[str(origin).rstrip("/") for origin in config.cors_origins],

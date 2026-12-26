@@ -1,6 +1,6 @@
 # Dispatch AI backend
 
-This is the web-first FastAPI foundation. Only liveness and FastAPI’s documentation are available. The [business API contract](../docs/api/v1/README.md) describes future work. The React demo still uses browser storage.
+This is the web-first FastAPI foundation. The [PostgreSQL guide](POSTGRESQL.md) covers server startup, roles, Alembic migrations and rollback. The [business API contract](../docs/api/v1/README.md) describes future work. The React demo still uses browser storage.
 
 ## Windows PowerShell setup
 
@@ -49,14 +49,14 @@ $headers = @{ Origin='http://localhost:5173'; 'Access-Control-Request-Method'='G
 (Invoke-WebRequest -UseBasicParsing -Method Options -Uri "$base/api/v1/health" -Headers $headers).Headers['Access-Control-Allow-Origin']
 ~~~
 
-Both health paths return HTTP 200 with `{"status":"ok"}`. Open [Swagger UI](http://127.0.0.1:8000/docs) to see both GET operations. FastAPI's default interactive UI loads external browser assets. The [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) is served locally. These checks indicate API liveness only. They do not check database connectivity, migrations or authentication.
+Both health paths return HTTP 200 with `{"status":"ok"}`. Open [Swagger UI](http://127.0.0.1:8000/docs) to see all three GET operations. FastAPI's default interactive UI loads external browser assets. The [OpenAPI JSON](http://127.0.0.1:8000/openapi.json) is served locally. The two liveness checks stay independent of PostgreSQL. [Database health](http://127.0.0.1:8000/api/v1/health/db) runs SELECT 1 and returns 503 if unavailable.
 
 ## Configuration
 
 - [app/core/config.py](app/core/config.py) uses pydantic-settings. Environment variables override backend/.env. Restart after editing settings. Never commit private configuration. [The example](.env.example) contains only development origins and a commented DSN template.
 - CORS_ORIGINS is a JSON array of exact browser origins. The example covers Vite on port 5173 and Expo Web on 8081 for both localhost and 127.0.0.1. Replace entries if the dev server uses another port. Include the scheme and omit paths, query strings and credentials. Wildcards are rejected. With no setting the list is empty. Use only trusted HTTPS origins in deployment. Only GET is enabled for browser cross-origin operations. Credentialed requests are disabled until the auth milestone.
 - Native Expo clients do not rely on browser CORS. The loopback server is for this computer only. A physical phone would require a reachable development host and network configuration. No LAN listener is enabled here.
-- DATABASE_URL is optional for this milestone. [app/database/session.py](app/database/session.py) constructs a SQLAlchemy session factory lazily using psycopg 3. Use postgresql+psycopg with credentials supplied privately. A database operation needs a real configured server. Future writes must open an explicit transaction and enforce authorization and tenant isolation before accessing records. No tables or migrations are applied at startup.
+- DATABASE_URL is required for database health. MIGRATION_DATABASE_URL belongs only in .env.migrations or the migration environment. [app/database/session.py](app/database/session.py) constructs a SQLAlchemy session factory lazily using psycopg 3. Use postgresql+psycopg with credentials supplied privately. A database operation needs a real configured server. Future writes must open an explicit transaction and enforce authorization and tenant isolation before accessing records. No tables or migrations are applied at startup.
 
 ## Source map
 

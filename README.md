@@ -10,14 +10,14 @@ Dispatch AI connects customers and carriers through a freight marketplace. A cus
 
 The React web prototype runs independently of the [FastAPI backend](backend/README.md). It uses browser storage, fictional profiles and synthetic freight listings. Anyone using the same browser profile can access the demo data. Use fictional information only. Clearing site storage removes local profiles, bookings and postings.
 
-FastAPI serves /health, /api/v1/health and /docs. Production authentication, company isolation, optimization and the mobile client are planned. The SQL design and OpenAPI contract are review and testing artifacts. They are not connected to the demo.
+FastAPI serves /health, /api/v1/health, /api/v1/health/db and /docs. [PostgreSQL and Alembic](backend/POSTGRESQL.md) manage the first shared catalog table. Production authentication, company isolation, optimization and the mobile client are planned. The SQL design and OpenAPI contract are review and testing artifacts. They are not connected to the demo.
 
 ## Repository layout
 
 | Folder | Contents |
 |---|---|
 | [frontend-web](frontend-web/) | React, Vite, Tailwind CSS, React Router, Lucide, Manrope and Playwright |
-| [backend](backend/) | FastAPI foundation, environment configuration and lazy SQLAlchemy sessions for PostgreSQL |
+| [backend](backend/) | FastAPI, SQLAlchemy 2.x, PostgreSQL and Alembic |
 | [ai-engine](ai-engine/) | Planned matching, route estimates and profit optimization used by the backend |
 | [mobile-app](mobile-app/) | Future React Native and Expo client after web development |
 | [docs](docs/) | Requirements, architecture, database and API contracts |
