@@ -20,7 +20,7 @@ from scripts.seed_demo import demo_id
 class ModelTests(unittest.TestCase):
     def test_schema(self):
         configure_mappers()
-        self.assertEqual(len(Base.metadata.tables), 32)
+        self.assertEqual(len(Base.metadata.tables), 33)
         for table in Base.metadata.tables.values():
             self.assertEqual(table.schema, "dispatch")
             self.assertEqual(list(table.primary_key.columns.keys()), ["id"])

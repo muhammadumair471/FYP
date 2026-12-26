@@ -42,6 +42,17 @@ def main() -> None:
             conn.exec_driver_sql(
                 f"GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA dispatch_auth TO {role}"
             )
+        if conn.scalar(
+            text(
+                "SELECT to_regclass('dispatch.personal_vehicle_documents') IS NOT NULL"
+            )
+        ):
+            conn.exec_driver_sql(f"""
+                GRANT SELECT ON dispatch.personal_services TO {role};
+                GRANT SELECT, INSERT, UPDATE ON dispatch.vehicles, dispatch.personal_vehicles,
+                    dispatch.drivers, dispatch.vehicle_documents, dispatch.driver_documents,
+                    dispatch.personal_vehicle_documents TO {role}
+            """)
     print("Applied runtime permissions for the installed revision.")
 
 

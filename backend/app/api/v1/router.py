@@ -3,11 +3,13 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth.routes import router as auth_router
 from app.database.session import check_database
+from app.fleet.router import router as fleet_router
 from app.onboarding.router import router as onboarding_router
 
 router = APIRouter()
 router.include_router(auth_router)
 router.include_router(onboarding_router)
+router.include_router(fleet_router)
 
 
 @router.get("/health", tags=["Health"])

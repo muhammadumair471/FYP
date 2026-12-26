@@ -27,6 +27,7 @@ class DriverDocument(Record, Base):
     company_id: Mapped[UUID] = mapped_column(sa.ForeignKey("dispatch.companies.id"))
     driver_id: Mapped[UUID] = mapped_column()
     kind: Mapped[str] = mapped_column(sa.Text)
+    content: Mapped[bytes | None] = mapped_column(sa.LargeBinary, deferred=True)
     object_key: Mapped[str] = mapped_column(sa.Text, unique=True)
     media_type: Mapped[str] = mapped_column(sa.Text)
     size_bytes: Mapped[int] = mapped_column(sa.BigInteger)

@@ -4,12 +4,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import health, router
 from app.auth.errors import install_handlers
 from app.core.config import Settings, settings
+from app.fleet.storage import UploadLimit
 
 
 def create_app(config: Settings) -> FastAPI:
     application = FastAPI(title="Dispatch AI", version="1.0.0")
     application.state.settings = config
     install_handlers(application)
+    application.add_middleware(UploadLimit)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=[str(origin).rstrip("/") for origin in config.cors_origins],

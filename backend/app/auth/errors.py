@@ -13,7 +13,8 @@ MESSAGES = {
     403: ("FORBIDDEN", "Permission denied."),
     404: ("NOT_FOUND", "Resource unavailable."),
     409: ("CONFLICT", "The request conflicts with existing data or permissions."),
-    415: ("UNSUPPORTED_MEDIA", "Send application/json."),
+    413: ("FILE_TOO_LARGE", "Upload exceeds the allowed size."),
+    415: ("UNSUPPORTED_MEDIA", "Unsupported media type."),
     422: (
         "VALIDATION_FAILED",
         "Check the supplied fields and required headers.",
@@ -66,6 +67,14 @@ def install_handlers(app: FastAPI):
         ):
             return error(415)
         response = await call_next(request)
-        if path.startswith(("/api/v1/auth/", "/api/v1/users/me", "/api/v1/companies")):
+        if path.startswith(
+            (
+                "/api/v1/auth/",
+                "/api/v1/users/me",
+                "/api/v1/companies",
+                "/api/v1/locations",
+                "/api/v1/vehicle-categories",
+            )
+        ):
             response.headers["Cache-Control"] = "no-store"
         return response

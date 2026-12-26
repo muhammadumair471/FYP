@@ -12,6 +12,17 @@ class Driver(Record, Base):
     __tablename__ = "drivers"
     __table_args__ = (
         sa.CheckConstraint(
+            "license_status IN ('pending','verified','rejected')",
+            name="ck_drivers_verification",
+        ),
+        sa.Index(
+            "drivers_normalized",
+            "company_id",
+            sa.text("upper(regexp_replace(license_number, '[ -]', '', 'g'))"),
+            unique=True,
+            postgresql_where=sa.text("deleted_at IS NULL"),
+        ),
+        sa.CheckConstraint(
             "status IN ('available', 'off_duty', 'suspended', 'retired')",
             name="ck_drivers_status",
         ),
@@ -34,6 +45,9 @@ class Driver(Record, Base):
     company_id: Mapped[UUID] = mapped_column(sa.ForeignKey("dispatch.companies.id"))
     user_id: Mapped[UUID] = mapped_column()
     license_number: Mapped[str] = mapped_column(sa.Text)
+    license_status: Mapped[str] = mapped_column(
+        sa.Text, server_default=sa.text("'pending'")
+    )
     status: Mapped[str] = mapped_column(sa.Text)
     deleted_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 

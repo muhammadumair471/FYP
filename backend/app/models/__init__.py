@@ -20,6 +20,7 @@ from app.models.notifications import Notification
 from app.models.offers import Offer
 from app.models.outbox_events import OutboxEvent
 from app.models.personal_services import PersonalService
+from app.models.personal_vehicle_documents import PersonalVehicleDocument
 from app.models.personal_vehicles import PersonalVehicle
 from app.models.planning_runs import PlanningRun
 from app.models.resource_blocks import ResourceBlock
@@ -55,6 +56,7 @@ __all__ = [
     "OutboxEvent",
     "PersonalService",
     "PersonalVehicle",
+    "PersonalVehicleDocument",
     "PlanningRun",
     "ResourceBlock",
     "Review",

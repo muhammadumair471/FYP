@@ -14,6 +14,17 @@ class Vehicle(Record, Base):
     __tablename__ = "vehicles"
     __table_args__ = (
         sa.CheckConstraint(
+            "verification_status IN ('pending','verified','rejected')",
+            name="ck_vehicles_verification",
+        ),
+        sa.Index(
+            "vehicles_normalized",
+            "company_id",
+            sa.text("upper(regexp_replace(registration, '[ -]', '', 'g'))"),
+            unique=True,
+            postgresql_where=sa.text("deleted_at IS NULL"),
+        ),
+        sa.CheckConstraint(
             "btrim(registration) <> ''", name="ck_vehicles_registration"
         ),
         sa.CheckConstraint(
@@ -46,6 +57,9 @@ class Vehicle(Record, Base):
     capacity_kg: Mapped[Decimal] = mapped_column(sa.Numeric(12, 3))
     city_id: Mapped[UUID] = mapped_column(sa.ForeignKey("dispatch.locations.id"))
     available_dates: Mapped[Range[date]] = mapped_column(DATERANGE)
+    verification_status: Mapped[str] = mapped_column(
+        sa.Text, server_default=sa.text("'pending'")
+    )
     status: Mapped[str] = mapped_column(sa.Text)
     deleted_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 

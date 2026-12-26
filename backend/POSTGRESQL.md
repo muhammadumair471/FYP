@@ -1,6 +1,6 @@
 # PostgreSQL and Alembic on Windows
 
-The web API uses SQLAlchemy 2.x with psycopg 3. Alembic owns schema changes. Revision 0001 creates the dispatch schema and its shared vehicle_categories table. The category has a UUID, label, active or retired status and timestamps. Revision 0002 adds the remaining 31 tables and requires the btree_gist extension. The database owner can install it during migration on this local server. Registered capacity belongs to each vehicle. See [models and fictional fixtures](MODELS.md) for access controls and tests. Revision 0003 installs [authentication functions](AUTH.md). Revision 0004 adds [company onboarding](ONBOARDING.md). Migrations do not insert sample records.
+The web API uses SQLAlchemy 2.x with psycopg 3. Alembic owns schema changes. Revision 0001 creates the dispatch schema and its shared vehicle_categories table. The category has a UUID, label, active or retired status and timestamps. Revision 0002 adds the remaining 31 tables and requires the btree_gist extension. The database owner can install it during migration on this local server. Registered capacity belongs to each vehicle. See [models and fictional fixtures](MODELS.md) for access controls and tests. Revision 0003 installs [authentication functions](AUTH.md). Revision 0004 adds [company onboarding](ONBOARDING.md). Revision 0005 adds [private fleet operations](FLEET.md). Migrations do not insert sample records.
 
 The [32-table design](../docs/database/README.md) is a separate reference. **Do not run docs/database/schema.sql and Alembic on the same database.** The first migration intentionally rejects an existing dispatch schema. Inspect an existing database and plan reconciliation instead of stamping it or deleting data.
 
@@ -106,7 +106,7 @@ if ($LASTEXITCODE) { throw 'Migration failed' }
 if ($LASTEXITCODE) { throw 'Schema differs from model metadata' }
 ~~~
 
-Expected for the current release: 0004 (head) and no new upgrade operations. The version table lives in public. Application tables live in dispatch. Apply migrations once per release, never per web worker.
+Expected for the current release: 0005 (head) and no new upgrade operations. The version table lives in public. Application tables live in dispatch. Apply migrations once per release, never per web worker.
 
 Grant the runtime role access after creating the catalog for the first time or recreating it after an empty rollback. This uses the migration credentials and works without psql. Already applied on this machine.
 

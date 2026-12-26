@@ -19,7 +19,7 @@ if ($LASTEXITCODE) { throw 'Integration tests failed' }
 & $python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ~~~
 
-Revision 0004 extends two tables. Reapplying grants enables only the defined administrative functions for the trusted API connection. The test runner creates and removes its own local database. The downgrade refuses to discard populated contact, area, verification or retry data. Use forward migrations once in use.
+Revision 0004 extends two tables. Revision 0005 also adds [scoped fleet permissions](FLEET.md). The test runner creates and removes its own local database. The downgrade refuses to discard populated contact, area, verification or retry data. Use forward migrations once in use.
 
 ## Rules and routes
 
