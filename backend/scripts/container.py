@@ -25,6 +25,32 @@ def dsn(user: str, password: str | None = None) -> str:
     ).render_as_string(hide_password=False)
 
 
+DEFAULT_CATEGORIES = (
+    "Shehzore",
+    "Mazda",
+    "6 Wheeler",
+    "10 Wheeler",
+    "12 Wheeler",
+    "22 Wheeler",
+    "Container",
+)
+
+
+def populate_catalog(db) -> None:
+    """Bootstrap reference data without changing existing labels or registered weights."""
+    from sqlalchemy.dialects.postgresql import insert
+
+    from app.models import VehicleCategory
+    from scripts.routing_cities import populate
+
+    populate(db)
+    db.execute(
+        insert(VehicleCategory)
+        .values([{"label": label, "status": "active"} for label in DEFAULT_CATEGORIES])
+        .on_conflict_do_nothing(index_elements=[VehicleCategory.label])
+    )
+
+
 def main(command: str) -> None:
     if command == "serve":
         os.environ["DATABASE_URL"] = dsn("dispatch_app", secret("runtime_password"))
@@ -44,18 +70,21 @@ def main(command: str) -> None:
                 "--no-proxy-headers",
             ],
         )
-    elif command in {"migrate", "current", "check", "cities"}:
+    elif command in {"migrate", "current", "check", "cities", "catalog"}:
         os.environ["MIGRATION_DATABASE_URL"] = dsn(
             "dispatch_owner", secret("owner_password")
         )
         # grant_runtime uses the name and target only. Never mount the API password here.
         os.environ["DATABASE_URL"] = dsn("dispatch_app")
-        if command == "cities":
+        if command in {"cities", "catalog"}:
             from scripts.database import owner_engine
             from scripts.routing_cities import populate
 
             with owner_engine().begin() as db:
-                populate(db)
+                if command == "catalog":
+                    populate_catalog(db)
+                else:
+                    populate(db)
             return
         from alembic import command as alembic
         from alembic.config import Config
@@ -71,7 +100,7 @@ def main(command: str) -> None:
         else:
             alembic.check(config)
     else:
-        raise SystemExit("Use serve, migrate, current, check or cities")
+        raise SystemExit("Use serve, migrate, current, check, cities or catalog")
 
 
 if __name__ == "__main__":

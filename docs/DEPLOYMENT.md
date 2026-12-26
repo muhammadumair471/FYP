@@ -19,12 +19,14 @@ if ($LASTEXITCODE) { throw 'Build failed' }
 docker compose up -d --wait --wait-timeout 240
 if ($LASTEXITCODE) { docker compose ps -a; throw 'Review migration and database logs' }
 docker compose ps -a
+docker compose run --rm --no-deps migrate catalog
+if ($LASTEXITCODE) { throw 'Catalog initialization failed' }
 .\deploy\Test-Stack.ps1
 ```
 
 Expect healthy db and backend services, with migrate exited successfully. PostgreSQL checks TCP readiness with pg_isready. The API starts after migrations and grants complete. Check http://127.0.0.1:18000/health for liveness and /api/v1/health/db for readiness. Test-Stack also checks schema drift, role restrictions and mount isolation. Health failures alone do not restart a process.
 
-Migrations do not create sample accounts, categories or loads. Populate an authorized vehicle category catalog before booking tests. Optionally add seven city references with `docker compose run --rm --no-deps migrate cities`. Pricing and routing are disabled by default. See [routing](../backend/ROUTING.md) before enabling an approved provider.
+The explicit local catalog step adds seven Pakistani city references and seven configurable vehicle labels. It preserves existing or retired labels and existing coordinates. No capacity defaults, user accounts, offers or loads are inserted. For a managed catalog skip that step and use your approved import instead. Use `docker compose run --rm --no-deps migrate cities` for just the cities. Pricing and routing are disabled by default. See [routing](../backend/ROUTING.md) before enabling an approved provider.
 
 ### Configuration and secrets
 

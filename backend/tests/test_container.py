@@ -5,6 +5,7 @@ import secrets
 import unittest
 from unittest.mock import patch
 
+from account_case import AccountCase
 from sqlalchemy.engine import make_url
 
 from scripts import container
@@ -59,3 +60,34 @@ class ContainerTests(unittest.TestCase):
             )
             self.assertIsNone(make_url(os.environ["DATABASE_URL"]).password)
             self.assertNotIn("JWT_SECRET", os.environ)
+
+
+class CatalogTests(AccountCase):
+    async def test_catalog_for_fresh_shipment_and_repeat(self):
+        from sqlalchemy import select, update
+
+        from app.models import VehicleCategory
+        from app.routing.pakistan import CITIES
+
+        with self.engine.begin() as db:
+            container.populate_catalog(db)
+            container.populate_catalog(db)
+        _, token = await self.account()
+        categories = await self.call(token, "GET", "vehicle-categories?limit=100", 200)
+        for label in container.DEFAULT_CATEGORIES:
+            rows = [r for r in categories["items"] if r["label"] == label]
+            self.assertEqual(len(rows), 1)
+            self.assertNotIn("capacity_kg", rows[0])
+        locations = await self.call(token, "GET", "locations?limit=100", 200)
+        self.assertTrue(
+            {city for _, city, _, _ in CITIES}
+            <= {r["city"] for r in locations["items"]}
+        )
+        with self.engine.connect() as db:
+            target = VehicleCategory.label == "22 Wheeler"
+            db.execute(update(VehicleCategory).where(target).values(status="retired"))
+            container.populate_catalog(db)
+            self.assertEqual(
+                db.scalar(select(VehicleCategory.status).where(target)), "retired"
+            )
+            db.rollback()
