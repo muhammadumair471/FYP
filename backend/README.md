@@ -1,6 +1,6 @@
 # Dispatch AI backend
 
-This is the web-first FastAPI foundation. The [PostgreSQL guide](POSTGRESQL.md) covers server startup, roles, Alembic migrations and rollback. The [business API contract](../docs/api/v1/README.md) describes future work. The React demo still uses browser storage.
+This is the web-first FastAPI foundation. The [PostgreSQL guide](POSTGRESQL.md) covers server startup, roles, Alembic migrations and rollback. See [database models, tenant access and fictional demo data](MODELS.md). The [business API contract](../docs/api/v1/README.md) describes future work. The React demo still uses browser storage.
 
 ## Windows PowerShell setup
 

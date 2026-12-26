@@ -1,8 +1,8 @@
 # PostgreSQL and Alembic on Windows
 
-The web API uses SQLAlchemy 2.x with psycopg 3. Alembic owns schema changes. Revision 0001 creates the dispatch schema and its shared vehicle_categories table. The category has a UUID, label, active or retired status and timestamps. Capacity will be stored on individual registered vehicles. No private fleet rows, user accounts or synthetic prices are seeded.
+The web API uses SQLAlchemy 2.x with psycopg 3. Alembic owns schema changes. Revision 0001 creates the dispatch schema and its shared vehicle_categories table. The category has a UUID, label, active or retired status and timestamps. Revision 0002 adds the remaining 31 tables and requires the btree_gist extension. The database owner can install it during migration on this local server. Registered capacity belongs to each vehicle. See [models and fictional fixtures](MODELS.md) for access controls and tests. Migrations do not insert sample records.
 
-The [32-table design](../docs/database/README.md) is a separate reference for future revisions. **Do not run docs/database/schema.sql and Alembic on the same database.** The first migration intentionally rejects an existing dispatch schema. Inspect an existing database and plan reconciliation instead of stamping it or deleting data.
+The [32-table design](../docs/database/README.md) is a separate reference. **Do not run docs/database/schema.sql and Alembic on the same database.** The first migration intentionally rejects an existing dispatch schema. Inspect an existing database and plan reconciliation instead of stamping it or deleting data.
 
 ## 1 Existing development machine
 
@@ -78,7 +78,7 @@ code .env .env.migrations
 ~~~
 
 - In backend/.env set DATABASE_URL using the dispatch_app login.
-- In backend/.env.migrations set MIGRATION_DATABASE_URL using dispatch_owner. Only Alembic loads this file.
+- In backend/.env.migrations set MIGRATION_DATABASE_URL using dispatch_owner. Only administrative commands and explicit integration tests should load this file.
 - Use the format postgresql+psycopg://<role>:<encoded_password>@127.0.0.1:<port>/dispatch_ai with the placeholders replaced. Percent-encode reserved characters in the password exactly once. Keep the actual URL out of shell history, logs, issue reports and Git.
 - OS environment variables override these files. Keep the migration credential out of the API process environment. Restart Uvicorn after changing settings. The backend does not create tables automatically.
 
@@ -106,21 +106,12 @@ if ($LASTEXITCODE) { throw 'Migration failed' }
 if ($LASTEXITCODE) { throw 'Schema differs from model metadata' }
 ~~~
 
-Expected for the current release: 0001 (head) and no new upgrade operations. The version table lives in public. Application tables live in dispatch. Apply migrations once per release, never per web worker.
+Expected for the current release: 0002 (head) and no new upgrade operations. The version table lives in public. Application tables live in dispatch. Apply migrations once per release, never per web worker.
 
 Grant the runtime role access after creating the catalog for the first time or recreating it after an empty rollback. This uses the migration credentials and works without psql. Already applied on this machine.
 
 ~~~powershell
-@'
-from sqlalchemy import create_engine
-from dotenv import dotenv_values
-from os import getenv
-
-url = getenv("MIGRATION_DATABASE_URL") or dotenv_values(".env.migrations")["MIGRATION_DATABASE_URL"]
-with create_engine(url).begin() as db:
-    db.exec_driver_sql("GRANT USAGE ON SCHEMA dispatch TO dispatch_app")
-    db.exec_driver_sql("GRANT SELECT ON dispatch.vehicle_categories TO dispatch_app")
-'@ | & $python -
+& $python -m scripts.grant_runtime
 if ($LASTEXITCODE) { throw 'Runtime grants failed' }
 ~~~
 

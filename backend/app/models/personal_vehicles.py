@@ -1,0 +1,53 @@
+from datetime import date, datetime
+from decimal import Decimal
+from uuid import UUID
+
+import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import DATERANGE, Range
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database.base import Base
+from app.models.common import Record
+
+
+class PersonalVehicle(Record, Base):
+    __tablename__ = "personal_vehicles"
+    __table_args__ = (
+        sa.CheckConstraint(
+            "capacity_kg > 0 AND capacity_kg < 'Infinity'",
+            name="ck_personal_vehicles_capacity_kg",
+        ),
+        sa.CheckConstraint(
+            "NOT isempty(available_dates)", name="ck_personal_vehicles_available_dates"
+        ),
+        sa.CheckConstraint(
+            "status IN ('available', 'unavailable', 'retired')",
+            name="ck_personal_vehicles_status",
+        ),
+        sa.UniqueConstraint("user_id", "id"),
+        sa.Index(
+            "personal_vehicles_i1",
+            "user_id",
+            "registration",
+            unique=True,
+            postgresql_where=sa.text("deleted_at IS NULL"),
+        ),
+        sa.Index(
+            "personal_vehicles_i2", "user_id", "category_id", "status", "capacity_kg"
+        ),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("dispatch.users.id"))
+    category_id: Mapped[UUID] = mapped_column(
+        sa.ForeignKey("dispatch.vehicle_categories.id")
+    )
+    registration: Mapped[str] = mapped_column(sa.Text)
+    capacity_kg: Mapped[Decimal] = mapped_column(sa.Numeric(12, 3))
+    city_id: Mapped[UUID] = mapped_column(sa.ForeignKey("dispatch.locations.id"))
+    available_dates: Mapped[Range[date]] = mapped_column(DATERANGE)
+    status: Mapped[str] = mapped_column(sa.Text)
+    deleted_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+
+    user = relationship("User", foreign_keys=[user_id])
+    category = relationship("VehicleCategory", foreign_keys=[category_id])
+    city = relationship("Location", foreign_keys=[city_id])
