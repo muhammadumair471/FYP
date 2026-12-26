@@ -2,7 +2,7 @@
 
 ## Road preview
 
-Choose **Show road route** on a customer shipment, booking or progress page, a transporter load detail, or a fleet trip linked to an internal job. Fleet booking IDs alone contain no stops. The browser sends a request to POST /api/v1/routes/estimate on demand. Customer shipment coordinates may be precise. Transporter previews use public areas or city IDs. Catalog coordinates are validated by the API. Use a trusted OSRM service because the backend sends coordinates to the configured provider.
+Choose **Show road route** on a customer shipment, booking or progress page, a transporter load detail or trip status, or a fleet trip linked to an internal job. Fleet booking IDs alone contain no stops. The browser sends a request to POST /api/v1/routes/estimate on demand. Previews prefer city IDs. The [Pakistan demo](../backend/ROUTING.md#pakistan-city-previews-on-windows) only routes public catalog points. Coordinate-only shipments require a trusted private routing deployment. Catalog coordinates are validated by the API. Use a trusted OSRM service because the backend sends coordinates to the configured provider.
 
 The map draws the returned GeoJSON road line locally, north up, with A and B at the first and last road points. There are no background tiles or guessed connecting lines. Distance and time are provider estimates. Missing coordinates, invalid geometry, disabled routing and outages leave the rest of the page usable. Textual shipment details remain available.
 
@@ -41,4 +41,4 @@ npm.cmd run dev
 
 The backend suite passed 118 tests including owner CSV access, role and cross-company denial, incomplete trip exclusion and date boundaries. The web build and 24 Edge tests passed. Browser checks use fictional fixtures and include 360 px overflow checks, keyboard activation, accessible names, invalid coordinates, malformed geometry, failed exports and independent dashboard failures.
 
-Manual checks still pending include real OSRM results with validated stops, screen reader announcements, 200% zoom and comparison of a downloaded report with a live QA ledger. No mobile client changes.
+The subsequent Pakistan live check rendered Lahore to Faisalabad in six Edge views. Manual checks still pending include screen reader announcements, 200% zoom and comparison of a downloaded report with a live QA ledger. No mobile client changes.

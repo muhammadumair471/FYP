@@ -12,12 +12,10 @@ const point = (lat, lon) =>
 function stop(load, side, publicOnly) {
   const coords =
     (publicOnly ? null : load[side + "_coordinates"]) ?? load[side + "_area"];
-  if (coords != null)
-    return point(coords.lat, coords.lon)
-      ? { lat: coords.lat, lon: coords.lon }
-      : null;
+  if (coords != null && !point(coords.lat, coords.lon)) return null;
   const id = load[side + "_id"];
-  return id ? { location_id: id } : null;
+  if (id) return { location_id: id };
+  return coords ? { lat: coords.lat, lon: coords.lon } : null;
 }
 
 // Local equirectangular projection. No tiles, external browser requests or inferred roads.
@@ -77,7 +75,11 @@ function Result({ request, approximate }) {
   if (!route)
     return (
       <p role="status">
-        Road map unavailable.{" "}
+        {result?.reason === "public_city_only"
+          ? "Public routing requires supported city stops."
+          : result?.reason === "rate_limited"
+            ? "Please wait before retrying this route."
+            : "Road map unavailable."}{" "}
         <button type="button" onClick={reload}>
           Retry route
         </button>
@@ -133,7 +135,7 @@ function Result({ request, approximate }) {
         ))}
       </svg>
       <small>
-        OSRM ·{" "}
+        Driving estimate · Truck restrictions unverified · OSRM ·{" "}
         <a
           href="https://www.openstreetmap.org/copyright"
           rel="noreferrer"
@@ -141,6 +143,26 @@ function Result({ request, approximate }) {
         >
           © OpenStreetMap contributors
         </a>
+        {" · "}
+        <a
+          href="https://www.openstreetmap.org/fixthemap"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Fix the map
+        </a>
+        {result.city_level && (
+          <>
+            {" · "}
+            <a
+              href="https://www.geonames.org/PK/largest-cities-in-pakistan.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GeoNames
+            </a>
+          </>
+        )}
       </small>
     </figure>
   );

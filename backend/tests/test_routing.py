@@ -79,6 +79,31 @@ class RoutingTests(unittest.TestCase):
         disabled = RouteService(Settings(_env_file=None, osrm_base_url=None))
         self.assertEqual(estimate(disabled).reason, "provider_not_configured")
 
+    def test_public_host_blocks_non_catalog_and_enforces_pacing(self):
+        cfg = Settings(
+            _env_file=None,
+            osrm_base_url="https://routing.openstreetmap.de/routed-car",
+            osrm_min_interval_seconds=0,
+        )
+        calls = []
+
+        def respond(req):
+            calls.append(req)
+            return httpx.Response(200, json=OK)
+
+        provider = OSRM(cfg, httpx.MockTransport(respond))
+        self.assertEqual(provider.fetch(A, B, True).reason, "public_city_only")
+        self.assertEqual(calls, [])
+        routing = RouteService(cfg, provider, clock=lambda: 0)
+        start = Coordinates(lat=31.558, lon=74.351)
+        end = Coordinates(lat=31.416, lon=73.090)
+        self.assertEqual(routing.estimate(start, end, scope="one").status, "available")
+        self.assertEqual(
+            routing.estimate(end, start, scope="two").reason, "rate_limited"
+        )
+        self.assertEqual(len(calls), 1)
+        self.assertIn("DispatchAI", calls[0].headers["user-agent"])
+
     def test_cache(self):
         now = 0
         s = service(lambda r: httpx.Response(200, json=OK), clock=lambda: now)
@@ -116,6 +141,32 @@ class RouteAPI(AccountCase):
             return_value=service(lambda r: httpx.Response(200, json=OK)),
         ):
             super().setUp()
+
+    async def test_city_setup_and_public_privacy(self):
+        from sqlalchemy import select
+
+        from scripts.routing_cities import populate
+
+        with self.engine.begin() as db:
+            populate(db)
+            populate(db)
+            cities = dict(db.execute(select(Location.city, Location.id)).all())
+        _, token = await self.account()
+        service = self.client._transport.app.state.routing
+        service.config.osrm_base_url = Settings(
+            _env_file=None, osrm_base_url="https://routing.openstreetmap.de/routed-car"
+        ).osrm_base_url
+        body = {
+            "origin": {"location_id": str(cities["Lahore"])},
+            "destination": {"location_id": str(cities["Faisalabad"])},
+            "geometry": True,
+        }
+        r = await self.call(token, "POST", "routes/estimate", 200, body)
+        self.assertTrue(r["city_level"])
+        self.assertEqual(r["status"], "available")
+        body["origin"] = A.model_dump()
+        r = await self.call(token, "POST", "routes/estimate", 200, body)
+        self.assertEqual(r["reason"], "public_city_only")
 
     async def test_protected_catalog(self):
         path = "routes/estimate"

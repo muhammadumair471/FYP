@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.core.config import Settings
 from app.loads.schemas import Coordinates
+from app.routing.pakistan import PUBLIC_POINTS
 
 Longitude = Annotated[float, Field(strict=True, ge=-180, le=180, allow_inf_nan=False)]
 Latitude = Annotated[float, Field(strict=True, ge=-90, le=90, allow_inf_nan=False)]
@@ -74,6 +75,10 @@ class OSRM:
         cfg = self.config
         if not cfg.osrm_base_url:
             return unavailable("provider_not_configured")
+        if cfg.public_osrm and any(
+            (p.lat, p.lon) not in PUBLIC_POINTS for p in (start, end)
+        ):
+            return unavailable("public_city_only")
         base = str(cfg.osrm_base_url).rstrip("/")
         points = f"{start.lon},{start.lat};{end.lon},{end.lat}"
         url = f"{base}/route/v1/{cfg.osrm_profile}/{points}"
@@ -88,6 +93,9 @@ class OSRM:
                 httpx.Client(
                     timeout=cfg.osrm_timeout_seconds,
                     transport=self.transport,
+                    headers={
+                        "User-Agent": "DispatchAI-FYP/1.0 (+https://github.com/muhammadumair471/FYP)"
+                    },
                     trust_env=False,
                     follow_redirects=False,
                 ) as client,
@@ -166,7 +174,10 @@ class RouteService:
                 return cached[1].model_copy(update={"cached": True})
             if now < self.next_call:
                 return unavailable("rate_limited", ceil(self.next_call - now))
-            self.next_call = now + self.config.osrm_min_interval_seconds
+            interval = self.config.osrm_min_interval_seconds
+            self.next_call = now + (
+                max(1.1, interval) if self.config.public_osrm else interval
+            )
         result = self.provider.fetch(start, end, geometry)
         with self.lock:
             now = self.clock()

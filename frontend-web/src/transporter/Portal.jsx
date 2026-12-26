@@ -316,7 +316,7 @@ function Trip() {
         <>
           <div className="cp-box">
             <div className="cp-between">
-              <Shipment load={value.terms} id={value.load_id} />
+              <Shipment load={value.terms} id={value.load_id} detail />
               <Badge state={value.status} />
             </div>
             <p>Booking ID {value.id}</p>

@@ -20,12 +20,26 @@ class Settings(BaseSettings):
     price_sha256: str | None = Field(None, pattern="^[a-f0-9]{64}$")
 
     osrm_base_url: AnyHttpUrl | None = None
+
+    @property
+    def public_osrm(self) -> bool:
+        return bool(
+            self.osrm_base_url
+            and self.osrm_base_url.host.rstrip(".")
+            in {"routing.openstreetmap.de", "router.project-osrm.org"}
+        )
+
     osrm_profile: str = Field("driving", pattern=r"^[a-zA-Z0-9_-]{1,40}$")
     osrm_timeout_seconds: float = Field(4, gt=0, le=30)
     osrm_cache_seconds: int = Field(900, ge=0, le=86400)
     osrm_cache_entries: int = Field(128, ge=1, le=2000)
     osrm_min_interval_seconds: float = Field(1, ge=0, le=3600)
     osrm_matching_enabled: bool = False
+
+    @field_validator("osrm_base_url", mode="before")
+    @classmethod
+    def blank_disables_routing(cls, value):
+        return None if value == "" else value
 
     @field_validator("osrm_base_url")
     @classmethod

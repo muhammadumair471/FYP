@@ -63,6 +63,10 @@ def route_estimate(
     """Road distance in metres, duration in seconds and optional GeoJSON. No guessed fallback."""
     response.headers["Cache-Control"] = "private, no-store"
     stops = [body.origin, body.destination]
+    if request.app.state.routing.config.public_osrm and not all(
+        isinstance(p, CatalogPoint) for p in stops
+    ):
+        return unavailable("public_city_only")
     ids = {p.location_id for p in stops if isinstance(p, CatalogPoint)}
     locations = catalog(db, ids)
     db.rollback()
