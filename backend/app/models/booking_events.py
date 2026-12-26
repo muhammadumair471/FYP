@@ -19,11 +19,11 @@ class BookingEvent(Record, Base):
             name="ck_booking_events_track",
         ),
         sa.CheckConstraint(
-            "event IN ('proposed', 'agreed', 'rejected', 'requested', 'approved', 'scheduled', 'picked_up', 'in_transit', 'delayed', 'delivered')",
+            "event IN ('proposed', 'agreed', 'rejected', 'requested', 'approved', 'confirmed', 'scheduled', 'picked_up', 'in_transit', 'delayed', 'delivered')",
             name="ck_booking_events_event",
         ),
         sa.CheckConstraint(
-            "(track='arrangement' AND event IN ('proposed','agreed','rejected')) OR (track='cancellation' AND event IN ('requested','approved','rejected')) OR (track='progress' AND event IN ('scheduled','picked_up','in_transit','delayed','delivered'))",
+            "(track='arrangement' AND event IN ('proposed','agreed','rejected')) OR (track='cancellation' AND event IN ('requested','approved','rejected')) OR (track='progress' AND event IN ('confirmed','scheduled','picked_up','in_transit','delayed','delivered'))",
             name="ck_booking_events_rule",
         ),
         sa.UniqueConstraint("booking_id", "seq"),

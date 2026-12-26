@@ -214,12 +214,18 @@ def service(
         with db.begin():
             yield Onboarding(db, user, key(request))
     except DBAPIError as exc:
+        conflict = {"P0410": "LOAD_ALREADY_BOOKED", "P0411": "OFFER_STALE"}.get(
+            getattr(exc.orig, "sqlstate", None)
+        )
+        if conflict:
+            raise HTTPException(409, detail=conflict) from None
         status = {
             "P0403": 403,
             "P0404": 404,
             "P0409": 409,
             "P0422": 422,
             "23505": 409,
+            "23P01": 409,
         }.get(getattr(exc.orig, "sqlstate", None))
         if status:
             raise HTTPException(status) from None

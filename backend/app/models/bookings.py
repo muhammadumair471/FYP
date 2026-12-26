@@ -12,6 +12,9 @@ from app.models.common import MONEY_PKR, Record
 class Booking(Record, Base):
     __tablename__ = "bookings"
     __table_args__ = (
+        sa.CheckConstraint(
+            "payment_mode='offline_direct'", name="ck_bookings_payment_mode"
+        ),
         sa.CheckConstraint("agreed_pkr > 0", name="ck_bookings_agreed_pkr"),
         sa.CheckConstraint("jsonb_typeof(terms)='object'", name="ck_bookings_terms"),
         sa.CheckConstraint(
@@ -41,6 +44,9 @@ class Booking(Record, Base):
     offer_id: Mapped[UUID] = mapped_column(unique=True)
     carrier_id: Mapped[UUID] = mapped_column(sa.ForeignKey("dispatch.carriers.id"))
     agreed_pkr: Mapped[Decimal] = mapped_column(MONEY_PKR)
+    payment_mode: Mapped[str] = mapped_column(
+        sa.Text, server_default=sa.text("'offline_direct'")
+    )
     terms: Mapped[dict] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(sa.Text)
 

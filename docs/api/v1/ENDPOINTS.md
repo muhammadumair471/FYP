@@ -1640,7 +1640,7 @@ Draft only. Release slot and queue object cleanup.
 
 ## Quotations and acceptance
 
-> Revision 0007 implements operations 59–64. New submissions and revisions require estimated_pickup and estimated_delivery with UTC offsets. Currency defaults to PKR. See [the current examples and sort options](../../../backend/OFFERS.md). Acceptance is planned.
+> Revision 0007 implements operations 59–64. New submissions and revisions require estimated_pickup and estimated_delivery with UTC offsets. Currency defaults to PKR. See [the current examples and sort options](../../../backend/OFFERS.md). Revision 0008 implements acceptance and booking operations. See [the running API guide](../../../backend/BOOKINGS.md) for current payloads. The implementation adds payment_mode=offline_direct, limits shared terms to structured shipment and quotation fields and restricts arrangement summaries to three options.
 
 ### 59 · GET /api/v1/loads/{loadId}/offers
 
