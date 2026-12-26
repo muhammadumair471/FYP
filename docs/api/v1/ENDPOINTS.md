@@ -2913,7 +2913,7 @@ Aggregate closed trips by delivery date. Count incomplete records separately. Av
 
 Rank candidate pairs. **Access** Fleet Owner or Dispatcher.
 
-One planned trip. Exclude insufficient kg, category mismatch, unavailability and conflicts before scoring. Uniform capacity-only fallback for missing distance. No match returns 200 with empty candidates. Bound to top 20. No pagination.
+One planned trip, up to 20 pairs. Recompute on every request including retries. Missing travel duration excludes a lane. Missing approach distance on any feasible truck uses capacity-only ranking for all pairs. Scores are heuristic points out of 100. Empty results return 200. No reservation.
 
 - **Headers beyond session** Idempotency-Key
 - **Query** None. No pagination.
@@ -2943,13 +2943,22 @@ One planned trip. Exclude insufficient kg, category mismatch, unavailability and
       "driver_id": "00000000-0000-4000-8000-000000000006",
       "reasons": [
         "Synthetic capacity-only example"
-      ]
+      ],
+      "rank": 1,
+      "features": {
+        "capacity": 0.8,
+        "proximity": null,
+        "route": 0.5,
+        "category": 1,
+        "availability": 1
+      }
     }
   ],
   "exclusions": [
     "Demo resource unavailable"
   ],
-  "reservation_created": "no"
+  "reservation_created": "no",
+  "checked_at": "2030-01-01T00:00:00Z"
 }
 ~~~
 

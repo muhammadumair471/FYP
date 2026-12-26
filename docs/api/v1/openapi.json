@@ -8692,7 +8692,7 @@
         ],
         "operationId": "postCompaniesCompanyIdAiMatching",
         "summary": "Rank candidate pairs",
-        "description": "Access: Fleet Owner or Dispatcher. One planned trip. Exclude insufficient kg, category mismatch, unavailability and conflicts before scoring. Uniform capacity-only fallback for missing distance. No match returns 200 with empty candidates. Bound to top 20. No pagination.",
+        "description": "Access: Fleet Owner or Dispatcher. One planned trip, up to 20 pairs. Recompute on every request including retries. Missing travel duration excludes a lane. Missing approach distance on any feasible truck uses capacity-only ranking for all pairs. Scores are heuristic points out of 100. Empty results return 200. No reservation.",
         "x-allowed-roles": "Fleet Owner or Dispatcher",
         "parameters": [
           {
@@ -8730,13 +8730,22 @@
                       "driver_id": "00000000-0000-4000-8000-000000000006",
                       "reasons": [
                         "Synthetic capacity-only example"
-                      ]
+                      ],
+                      "rank": 1,
+                      "features": {
+                        "capacity": 0.8,
+                        "proximity": null,
+                        "route": 0.5,
+                        "category": 1,
+                        "availability": 1
+                      }
                     }
                   ],
                   "exclusions": [
                     "Demo resource unavailable"
                   ],
-                  "reservation_created": "no"
+                  "reservation_created": "no",
+                  "checked_at": "2030-01-01T00:00:00Z"
                 }
               }
             }
@@ -13391,7 +13400,7 @@
             "type": "string",
             "enum": [
               "capacity_only",
-              "capacity_and_proximity"
+              "weighted_v1"
             ]
           },
           "candidates": {
@@ -13418,9 +13427,9 @@
                 "route_source": {
                   "type": "string",
                   "enum": [
-                    "missing",
                     "manual",
-                    "osrm"
+                    "missing",
+                    "same_city"
                   ]
                 },
                 "score": {
@@ -13443,6 +13452,22 @@
                     "minLength": 1,
                     "maxLength": 500
                   }
+                },
+                "rank": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "features": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  }
                 }
               },
               "required": [
@@ -13452,10 +13477,13 @@
                 "score",
                 "vehicle_id",
                 "driver_id",
-                "reasons"
+                "reasons",
+                "rank",
+                "features"
               ],
               "additionalProperties": false
-            }
+            },
+            "maxItems": 20
           },
           "exclusions": {
             "type": "array",
@@ -13470,13 +13498,18 @@
             "enum": [
               "no"
             ]
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
           "basis",
           "candidates",
           "exclusions",
-          "reservation_created"
+          "reservation_created",
+          "checked_at"
         ],
         "additionalProperties": false
       },

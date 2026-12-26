@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request, Response
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.ai.router import router as matching_router
 from app.auth.routes import router as auth_router
 from app.bookings.router import router as booking_router
 from app.database.session import check_database
@@ -20,6 +21,7 @@ router.include_router(offers_router)
 router.include_router(booking_router)
 router.include_router(trip_router)
 router.include_router(expense_router)
+router.include_router(matching_router)
 
 
 @router.get("/health", tags=["Health"])
