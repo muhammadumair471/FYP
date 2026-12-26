@@ -319,6 +319,7 @@ function Trip() {
               <Shipment load={value.terms} id={value.load_id} />
               <Badge state={value.status} />
             </div>
+            <p>Booking ID {value.id}</p>
             <b>{money(value.agreed_pkr)} · Direct payment offline</b>
             <p>
               Arrangement {value.arrangement} · Cancellation{" "}

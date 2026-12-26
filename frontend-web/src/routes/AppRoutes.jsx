@@ -13,12 +13,15 @@ import LandingPage from "../pages/LandingPage";
 import LoadBoard from "../pages/LoadBoard";
 import AuthPage from "../pages/AuthPage";
 import Portal from "../customer/Portal";
+import Fleet from "../fleet/Fleet";
+import { CompanySetup } from "../fleet/Team";
 import Transporter from "../transporter/Portal";
 import Workspace from "../layouts/Workspace";
 import "../shell.css";
 
 function RoleWorkspace() {
   const { role, "*": view } = useParams();
+  if (["owner", "dispatcher"].includes(role)) return <Fleet />;
   return role === "transporter" && view !== "vehicles" ? (
     <Transporter />
   ) : (
@@ -62,6 +65,7 @@ export default function AppRoutes() {
         <Route element={<Protected />}>
           <Route path="demo/activity" element={<LoadBoard mine />} />
           <Route path="dashboard/customer/personal/*" element={<Portal />} />
+          <Route path="dashboard/companies" element={<CompanySetup />} />
           <Route path="dashboard" element={<Workspace />} />
           <Route path="dashboard/:role/:scope/*" element={<RoleWorkspace />} />
           <Route path="profile" element={<Workspace profile />} />

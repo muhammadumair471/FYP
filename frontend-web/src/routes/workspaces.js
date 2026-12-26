@@ -7,6 +7,13 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+const fleetLinks = [
+  ["Company overview", "/overview"],
+  ["Vehicles", "/vehicles"],
+  ["Drivers", "/drivers"],
+  ["Dispatch board", "/trips"],
+  ["Expenses", "/expenses"],
+];
 const groups = {
   customer: [
     "Customer",
@@ -32,23 +39,9 @@ const groups = {
   owner: [
     "Fleet owner",
     Building2,
-    [
-      ["Vehicles", "/vehicles"],
-      ["Drivers", "/drivers"],
-      ["Trips", "/trips"],
-      ["Expenses", "/expenses"],
-      ["Fleet profit", "/fleet/profit"],
-    ],
+    [...fleetLinks, ["Reports", "/profit"], ["Team members", "/members"]],
   ],
-  dispatcher: [
-    "Dispatcher",
-    Route,
-    [
-      ["Dispatch trips", "/trips"],
-      ["Assignments", "/assignments"],
-      ["Internal jobs", "/jobs"],
-    ],
-  ],
+  dispatcher: ["Dispatcher", Route, fleetLinks],
   driver: ["Driver", SteeringWheel, [["My assignments", "/my-assignments"]]],
   admin: ["Admin", ShieldCheck, [["Admin access", "/users/me/roles"]]],
 };

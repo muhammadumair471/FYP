@@ -1,0 +1,110 @@
+.fleet .fl-banner {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  background: #102e40;
+  border-radius: 18px;
+  padding: 22px 26px;
+  color: white;
+}
+.fl-banner strong {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+.fleet .fl-banner p {
+  color: #c1d9e6;
+}
+.customer.fleet .fl-banner a {
+  margin-left: auto;
+  color: #85f0c1;
+  font-size: 14px;
+}
+.fl-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 14px 0;
+  border-bottom: 1px solid #dce4eb;
+}
+.customer.fleet .fl-links a {
+  color: #45596a;
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+}
+.customer.fleet .fl-links .active {
+  background: #d9f5e9;
+  color: #005a43;
+}
+.fl-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.fl-metrics div {
+  background: white;
+  border: 1px solid #dce4eb;
+  border-radius: 16px;
+  padding: 16px;
+}
+.fl-metrics dd {
+  font-size: clamp(18px, 2vw, 26px);
+  letter-spacing: -0.03em;
+}
+.fl-metrics dt {
+  margin: 0;
+}
+.fl-bar {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 24px;
+  gap: 12px;
+  align-items: center;
+  text-transform: capitalize;
+  margin-top: 18px;
+  font-size: 14px;
+}
+.fl-bar progress {
+  width: 100%;
+  accent-color: #008860;
+}
+.fleet dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.fleet dialog input[type="checkbox"] {
+  display: inline;
+  width: 18px;
+  height: 18px;
+  margin: 0 10px 0 0;
+  vertical-align: middle;
+  accent-color: #007953;
+}
+.fleet .cp-row > div {
+  min-width: 0;
+}
+.fleet .cp-box button:not(.btn) {
+  min-height: 40px;
+}
+@media (max-width: 760px) {
+  .fl-metrics,
+  .fl-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .fleet .fl-banner {
+    flex-wrap: wrap;
+    padding: 16px;
+    gap: 8px;
+  }
+  .fl-metrics div {
+    padding: 12px;
+  }
+  .fleet .fl-banner svg {
+    display: none;
+  }
+  .customer.fleet .fl-links a {
+    padding: 9px 6px;
+  }
+}

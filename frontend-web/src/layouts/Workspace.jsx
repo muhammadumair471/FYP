@@ -185,6 +185,7 @@ export default function Workspace({ profile = false }) {
             ))}
           </section>
         ))}
+        <Link to="/dashboard/companies">Companies and invitations</Link>
         <Link to="/profile" className={profile ? "chosen" : ""}>
           <UserRound />
           My profile
