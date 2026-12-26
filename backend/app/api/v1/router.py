@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Request, Response
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.admin import router as admin_router
 from app.ai.price_router import router as price_router
 from app.ai.profit_router import router as optimization_router
 from app.ai.return_router import router as return_router
@@ -19,6 +20,7 @@ from app.trips.router import router as trip_router
 
 router = APIRouter()
 router.include_router(auth_router)
+router.include_router(admin_router)
 router.include_router(notification_router)
 router.include_router(onboarding_router)
 router.include_router(fleet_router)

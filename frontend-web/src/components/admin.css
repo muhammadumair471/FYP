@@ -1,0 +1,111 @@
+.review-board {
+  font-size: 14px;
+  color: #183044;
+  min-width: 0;
+}
+.review-board summary,
+.review-board h2 {
+  font-weight: 800;
+  font-size: 16px;
+  cursor: pointer;
+}
+.review-board article {
+  border-top: 1px solid #dce5ea;
+  padding: 18px 0;
+}
+.review-board article b {
+  font-size: 16px;
+}
+.review-board time,
+.review-board small,
+.review-board p {
+  color: #4a6172;
+  line-height: 1.65;
+  margin: 7px 0;
+}
+.review-board [role="alert"] {
+  color: #942d36;
+}
+.review-board [role="status"] {
+  color: #006347;
+}
+.review-toolbar,
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.review-toolbar {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.review-actions {
+  margin-top: 12px;
+}
+.review-board button,
+.review-board input,
+.review-board select {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #cfdae1;
+  border-radius: 9px;
+  min-height: 42px;
+  padding: 8px 13px;
+  background: white;
+  max-width: 100%;
+}
+.review-board button {
+  font-weight: 750;
+}
+.review-board button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.review-board .accept {
+  background: #007551;
+  border-color: #007551;
+  color: white;
+}
+.review-board .danger {
+  background: #fff5f4;
+  border-color: #efcecb;
+  color: #9d3231;
+}
+.review-board form {
+  padding: 16px;
+  background: #f4f8fa;
+  border-radius: 12px;
+  margin: 14px 0;
+}
+.review-board label {
+  display: block;
+  margin-bottom: 12px;
+  font-weight: 700;
+}
+.review-board form input,
+.review-board form select {
+  width: 100%;
+  margin-top: 5px;
+  font-weight: 500;
+}
+.review-state {
+  border-radius: 18px;
+  padding: 4px 10px;
+  font-weight: 750;
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.review-state.pending {
+  background: #fff1cf;
+  color: #764604;
+}
+.review-state.approved {
+  background: #dcf8ed;
+  color: #005e43;
+}
+.review-state.rejected {
+  background: #ffe7e6;
+  color: #892923;
+}

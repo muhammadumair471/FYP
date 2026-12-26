@@ -24,6 +24,7 @@ from app.models.personal_vehicle_documents import PersonalVehicleDocument
 from app.models.personal_vehicles import PersonalVehicle
 from app.models.planning_runs import PlanningRun
 from app.models.resource_blocks import ResourceBlock
+from app.models.review_cases import ReviewCase
 from app.models.reviews import Review
 from app.models.sessions import UserSession
 from app.models.trip_events import TripEvent
@@ -60,6 +61,7 @@ __all__ = [
     "PlanningRun",
     "ResourceBlock",
     "Review",
+    "ReviewCase",
     "Trip",
     "TripEvent",
     "User",

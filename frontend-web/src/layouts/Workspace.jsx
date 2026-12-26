@@ -11,6 +11,7 @@ import {
 import { useSession } from "../hooks/useSession";
 import { workspaces } from "../routes/workspaces";
 import { api, loadProfile } from "../services/api";
+import AdminQueue, { ReviewRequests } from "../components/AdminQueue";
 import { money } from "../utils/format";
 
 function Resource({ item }) {
@@ -52,13 +53,6 @@ function Resource({ item }) {
       </>
     );
   if (!data) return <p role="status">Loading {item.name.toLowerCase()}…</p>;
-  if (item.url === "/users/me/roles")
-    return (
-      <p>
-        Admin access confirmed for this account. Verification tools are not
-        available yet.
-      </p>
-    );
   if (!data.items)
     return (
       <dl>
@@ -208,25 +202,30 @@ export default function Workspace({ profile = false }) {
         </div>
         <h1>{title}</h1>
         {profile ? (
-          <dl className="panel">
-            {[
-              ["Full name", user.full_name],
-              ["Email", user.email],
-              ["Phone", user.phone || "Not provided"],
-              [
-                "Roles",
-                Array.from(new Set(groups.map((g) => g.label))).join(", "),
-              ],
-            ].map(([title, value]) => (
-              <div key={title}>
-                <dt>{title}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <>
+            <dl className="panel">
+              {[
+                ["Full name", user.full_name],
+                ["Email", user.email],
+                ["Phone", user.phone || "Not provided"],
+                [
+                  "Roles",
+                  Array.from(new Set(groups.map((g) => g.label))).join(", "),
+                ],
+              ].map(([title, value]) => (
+                <div key={title}>
+                  <dt>{title}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <ReviewRequests />
+          </>
         ) : role ? (
           <div className="panel">
-            {item ? (
+            {item && role === "admin" ? (
+              <AdminQueue key={pathname} url={item.url} />
+            ) : item ? (
               <Resource key={pathname} item={item} />
             ) : (
               <p role="alert">

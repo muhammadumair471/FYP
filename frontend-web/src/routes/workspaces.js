@@ -43,7 +43,17 @@ const groups = {
   ],
   dispatcher: ["Dispatcher", Route, fleetLinks],
   driver: ["Driver", SteeringWheel, [["My assignments", "/my-assignments"]]],
-  admin: ["Admin", ShieldCheck, [["Admin access", "/users/me/roles"]]],
+  admin: [
+    "Admin",
+    ShieldCheck,
+    [
+      ["User & company verification", "/admin/verifications"],
+      ["Document review", "/admin/documents"],
+      ["Load moderation", "/admin/loads"],
+      ["Complaints & reports", "/admin/reports"],
+      ["Audit log", "/admin/audit-logs"],
+    ],
+  ],
 };
 export function workspaces({ user, grants }) {
   const result = [];

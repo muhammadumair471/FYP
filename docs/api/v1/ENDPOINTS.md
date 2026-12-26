@@ -3436,3 +3436,43 @@ Active company owner or dispatcher with transporter role and company bidding rig
 ### 115 · GET /api/v1/notifications/unread-count
 
 All authenticated users. Without company_id returns the personal unread count. An active company UUID selects that company only. No body or pagination. Example response `{"unread_count":1}`. See [inbox scope and event routing](../../../backend/NOTIFICATIONS.md).
+
+### 116 · POST /api/v1/reports
+
+Signed-in user. Submit or track your own public shipment reports. [Setup, filters and permissions](../../../backend/ADMIN.md).
+
+### 117 · GET /api/v1/reports
+
+Signed-in user. Submit or track your own public shipment reports. [Setup, filters and permissions](../../../backend/ADMIN.md).
+
+### 118 · GET /api/v1/admin/documents
+
+Admin. See the administrative review guide. Review decisions require a reason and are audited. [Setup, filters and permissions](../../../backend/ADMIN.md).
+
+### 119 · GET /api/v1/admin/documents/{case_id}
+
+Admin. See the administrative review guide. Review decisions require a reason and are audited. [Setup, filters and permissions](../../../backend/ADMIN.md).
+
+### 120 · POST /api/v1/admin/documents/{case_id}/decision
+
+Admin. See the administrative review guide. Review decisions require a reason and are audited. [Setup, filters and permissions](../../../backend/ADMIN.md).
+
+### 121 · GET /api/v1/admin/reports
+
+Admin. See the administrative review guide. Review decisions require a reason and are audited. [Setup, filters and permissions](../../../backend/ADMIN.md).
+
+### 122 · GET /api/v1/admin/reports/{case_id}
+
+Admin. See the administrative review guide. Review decisions require a reason and are audited. [Setup, filters and permissions](../../../backend/ADMIN.md).
+
+### 123 · POST /api/v1/admin/reports/{case_id}/decision
+
+Admin. See the administrative review guide. Review decisions require a reason and are audited. [Setup, filters and permissions](../../../backend/ADMIN.md).
+
+### 124 · GET /api/v1/admin/loads
+
+Admin. See the administrative review guide. Review decisions require a reason and are audited. [Setup, filters and permissions](../../../backend/ADMIN.md).
+
+### 125 · GET /api/v1/admin/audit-logs
+
+Admin. See the administrative review guide. Review decisions require a reason and are audited. [Setup, filters and permissions](../../../backend/ADMIN.md).
