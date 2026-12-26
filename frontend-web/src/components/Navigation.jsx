@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from "react";
+import NotificationBell from "./NotificationBell";
 import ProfileMenu from "./ProfileMenu";
 import { Link, NavLink } from "react-router-dom";
 import { ArrowRight, Menu, X } from "lucide-react";
@@ -41,7 +42,10 @@ export default function Navigation() {
         <Brand />
         <div className="flex items-center gap-5 order-3">
           {user ? (
-            <ProfileMenu />
+            <>
+              <NotificationBell />
+              <ProfileMenu />
+            </>
           ) : (
             <>
               <Link className="login" to="/login">

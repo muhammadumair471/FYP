@@ -1,6 +1,6 @@
 ﻿# Dispatch AI REST API v1
 
-**Proposed contract 1.0.0** · [All 114 operations](ENDPOINTS.md) · [OpenAPI 3.1 JSON](openapi.json) · [Validation script](validate.cjs)
+**Proposed contract 1.0.0** · [All 115 operations](ENDPOINTS.md) · [OpenAPI 3.1 JSON](openapi.json) · [Validation script](validate.cjs)
 
 This specification defines the HTTP boundary for the web client and the future mobile client. It does not start a server, change the browser demo or provision a database. The only base path is `/api/v1`. Paths in OpenAPI are relative to that server URL. Import the JSON file into a local OpenAPI viewer or Postman without sending any requests.
 

@@ -3102,7 +3102,7 @@ The [optional pricing pipeline](../../../ai-engine/pricing/README.md) validates 
 
 Read my inbox. **Access** Signed-in user.
 
-Personal scope by default. Optional company_id selects that active membership only. Recheck recipients on read.
+Personal scope by default. Optional company_id selects that active membership only. Recheck recipients on read. An inaccessible company returns 404.
 
 - **Headers beyond session** None
 - **Query** limit 1–100 (default 25), cursor, unread=true, company_id=00000000-0000-4000-8000-000000000002
@@ -3117,6 +3117,7 @@ Personal scope by default. Optional company_id selects that active membership on
   "items": [
     {
       "id": "00000000-0000-4000-8000-000000000014",
+      "event_type": "trip.in_transit",
       "message": "Demo shipment updated",
       "created_at": "2032-03-11T10:00:00+05:00",
       "read_at": null
@@ -3144,6 +3145,7 @@ Only recipient. Preserve first read timestamp and verify any linked membership.
 ~~~json
 {
   "id": "00000000-0000-4000-8000-000000000014",
+  "event_type": "trip.in_transit",
   "message": "Demo shipment updated",
   "created_at": "2032-03-11T10:00:00+05:00",
   "read_at": "2032-03-11T10:00:00+05:00"
@@ -3430,3 +3432,7 @@ Fleet Owner only. Send a bearer token and Idempotency-Key UUID. Submit up to 100
 ### 114 · POST /api/v1/companies/{companyId}/ai/return-loads
 
 Active company owner or dispatcher with transporter role and company bidding rights. Send bearer and Idempotency-Key UUID. Returns up to 100 independent public freight suggestions for an in-transit or delivered trip. No reservation. See [inputs, limits and errors](../../../backend/RETURNS.md).
+
+### 115 · GET /api/v1/notifications/unread-count
+
+All authenticated users. Without company_id returns the personal unread count. An active company UUID selects that company only. No body or pagination. Example response `{"unread_count":1}`. See [inbox scope and event routing](../../../backend/NOTIFICATIONS.md).
