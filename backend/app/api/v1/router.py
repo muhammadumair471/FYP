@@ -4,6 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.auth.routes import router as auth_router
 from app.bookings.router import router as booking_router
 from app.database.session import check_database
+from app.expenses.router import router as expense_router
 from app.fleet.router import router as fleet_router
 from app.loads.router import router as loads_router
 from app.offers.router import router as offers_router
@@ -18,6 +19,7 @@ router.include_router(loads_router)
 router.include_router(offers_router)
 router.include_router(booking_router)
 router.include_router(trip_router)
+router.include_router(expense_router)
 
 
 @router.get("/health", tags=["Health"])

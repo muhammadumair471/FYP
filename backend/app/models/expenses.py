@@ -3,6 +3,7 @@ from decimal import Decimal
 from uuid import UUID
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -13,10 +14,14 @@ class Expense(Record, Base):
     __tablename__ = "expenses"
     __table_args__ = (
         sa.CheckConstraint(
-            "kind IN ('fuel', 'driver', 'tolls', 'maintenance', 'handling', 'empty_return', 'other')",
+            "kind IN ('fuel', 'driver', 'tolls', 'maintenance', 'handling', 'empty_return', 'lodging', 'other')",
             name="ck_expenses_kind",
         ),
         sa.CheckConstraint("amount_pkr > 0", name="ck_expenses_amount_pkr"),
+        sa.CheckConstraint(
+            "superseded_status IS NULL OR (status='superseded' AND superseded_status IN ('pending','approved','rejected'))",
+            name="ck_expenses_history",
+        ),
         sa.CheckConstraint(
             "status IN ('pending', 'approved', 'rejected', 'superseded')",
             name="ck_expenses_status",
@@ -49,6 +54,19 @@ class Expense(Record, Base):
         ),
         sa.CheckConstraint("replaces_id <> id", name="ck_expenses_consistency"),
         sa.UniqueConstraint("company_id", "replaces_id"),
+        sa.CheckConstraint(
+            "receipt IS NULL OR (jsonb_typeof(receipt)='object' AND coalesce(receipt->>'sha256','') ~ '^[a-f0-9]{64}$')",
+            name="ck_expenses_receipt",
+        ),
+        sa.Index(
+            "uq_active_receipt",
+            "company_id",
+            sa.text("(receipt ->> 'sha256')"),
+            unique=True,
+            postgresql_where=sa.text(
+                "receipt IS NOT NULL AND status IN ('pending','approved')"
+            ),
+        ),
         sa.Index("expenses_i1", "company_id", "trip_id", "status"),
         sa.Index("expenses_i2", "company_id", "incurred_on"),
     )
@@ -60,7 +78,11 @@ class Expense(Record, Base):
     amount_pkr: Mapped[Decimal] = mapped_column(MONEY_PKR)
     incurred_on: Mapped[date] = mapped_column(sa.Date)
     status: Mapped[str] = mapped_column(sa.Text)
+    superseded_status: Mapped[str | None] = mapped_column(sa.Text)
     decided_by: Mapped[UUID | None] = mapped_column()
+    notes: Mapped[str | None] = mapped_column(sa.Text)
+    receipt: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    correction_reason: Mapped[str | None] = mapped_column(sa.Text)
     decision_reason: Mapped[str | None] = mapped_column(sa.Text)
     replaces_id: Mapped[UUID | None] = mapped_column()
 

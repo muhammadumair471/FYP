@@ -2677,6 +2677,8 @@ Require audited explanation. Invalidate certification. Never reverse customer de
 
 ## Expenses and fleet dashboard
 
+> Revision 0010 implements expense operations 88–92 and fleet profit 95. See [expense reporting](../../../backend/EXPENSES.md) for receipt metadata, lodging, revision history and the additional owner endpoint GET /api/v1/companies/{company_id}/trips/{trip_id}/profit. Fleet totals are null when no finalized trips qualify.
+
 ### 88 · GET /api/v1/companies/{companyId}/expenses
 
 Review itemized expenses. **Access** Fleet Owner or Dispatcher or Driver.

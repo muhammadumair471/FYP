@@ -26,7 +26,7 @@ if ($LASTEXITCODE) { throw 'Inspect schema drift' }
 & $py -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ~~~
 
-Expect 0009 (head). Back up before upgrading. On unused test databases run & $py -m alembic downgrade 0008 with the API stopped. The transaction fails safely if newer event types or delivery metadata would be lost. Use a forward fix on populated systems.
+Expect 0010 (head). See [expense review](EXPENSES.md) before certification. Back up before upgrading. On unused test databases run & $py -m alembic downgrade 0008 with the API stopped. The transaction fails safely if newer event types or delivery metadata would be lost. Use a forward fix on populated systems.
 
 ## Roles and transitions
 
