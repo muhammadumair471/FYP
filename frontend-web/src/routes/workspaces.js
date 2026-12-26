@@ -12,7 +12,9 @@ const groups = {
     "Customer",
     Package,
     [
-      ["My shipments", "/users/me/loads"],
+      ["Customer dashboard", "/overview"],
+      ["Create shipment", "/new"],
+      ["My loads", "/users/me/loads"],
       ["Bookings", "/bookings"],
     ],
   ],

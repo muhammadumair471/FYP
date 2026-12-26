@@ -55,8 +55,9 @@ export function DemoProvider({ children }) {
     open("");
   }
   function post() {
-    if (!user) nav("/register", { state: { demo: "post" } });
-    else if (canPost) open("post");
+    if (!user)
+      nav("/register", { state: { from: "/dashboard/customer/personal/new" } });
+    else if (canPost) nav("/dashboard/customer/personal/new");
     else open("customerOnly");
   }
   useEffect(() => {
@@ -134,10 +135,12 @@ export function DemoProvider({ children }) {
           }
           close={close}
         >
-          <p className="demo-note">
-            Local demo · Use fictional details only. Changes stay in this
-            browser.
-          </p>
+          {modal !== "help" && (
+            <p className="demo-note">
+              Local demo. Use fictional details only. Changes stay in this
+              browser.
+            </p>
+          )}
           {error && (
             <p role="alert" className="text-red-700 mb-3">
               {error}
@@ -151,20 +154,24 @@ export function DemoProvider({ children }) {
               <p>
                 <b>1. Post a load</b>
                 <br />
-                Choose Customer when signing up. Enter your route, cargo, pickup
-                date and budget.
+                Use a customer account to publish a shipment. Add your stops,
+                pickup window, goods and vehicle needs.
               </p>
               <p>
-                <b>2. Make an offer</b>
+                <b>2. Compare offers</b>
                 <br />
-                Log out and create a Transporter profile in this browser. Find
-                the load and quote a price.
+                Open My loads in the customer dashboard to review carrier names,
+                verification, prices and estimated times.
               </p>
               <p>
-                <b>3. Confirm a booking</b>
+                <b>3. Confirm and track</b>
                 <br />
-                Log back in as the customer. Open Demo activity and accept one
-                offer.
+                Accept one offer and follow Trip status in Bookings. Arrange
+                payment directly with your transporter.
+              </p>
+              <p>
+                The sample listings under Find loads and Demo activity stay in
+                your browser.
               </p>
             </div>
           )}

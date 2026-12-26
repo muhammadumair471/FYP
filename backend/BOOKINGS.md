@@ -19,7 +19,7 @@ if ($LASTEXITCODE) { throw 'Inspect schema drift' }
 & $python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ~~~
 
-Expect revision 0010 and no drift. Back up before upgrading. On an unused test database, run & $python -m alembic downgrade 0007 with the API stopped. The downgrade refuses to discard confirmation events. Prefer a forward fix after use.
+Expect revision 0011 and no drift. Back up before upgrading. On an unused test database, run & $python -m alembic downgrade 0007 with the API stopped. The downgrade refuses to discard confirmation events. Prefer a forward fix after use.
 
 ## API under /api/v1
 

@@ -27,6 +27,9 @@ test("search and book freight", async ({ page: p }) => {
   await fill("email", "a@example.com");
   await fill("password", "Fictional password");
   await p.locator(".auth-form .btn").click();
+  await p.waitForURL("**/dashboard/customer/personal/new");
+  await p.goto("/demo/activity");
+  await click("+ Demo load");
   for (const [k, v] of Object.entries({
     from: "Quetta",
     to: "Lahore",

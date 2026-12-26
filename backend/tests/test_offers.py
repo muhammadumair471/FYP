@@ -123,7 +123,12 @@ class OfferTests(OfferCase):
         self.assertEqual(first.status_code, 201, first.text)
         other, headers, vehicle = await self.transporter(company=True)
         second = await self.post(
-            body={**self.body, "price_pkr": "1.10"}, headers=headers
+            body={
+                **self.body,
+                "price_pkr": "1.10",
+                "message": "Demo quote demo@example.com",
+            },
+            headers=headers,
         )
         self.assertEqual(second.status_code, 201, second.text)
         await self.call(other, "GET", self.path, 404)
@@ -137,6 +142,8 @@ class OfferTests(OfferCase):
             self.customer, "GET", self.path + "?limit=1&status=submitted", 200
         )
         self.assertEqual(page["items"][0]["price_pkr"], "1.10")
+        self.assertEqual(page["items"][0]["verification_status"], "pending")
+        self.assertEqual(page["items"][0]["message"], "Demo quote [contact hidden]")
         next_page = await self.call(
             self.customer,
             "GET",
@@ -144,6 +151,7 @@ class OfferTests(OfferCase):
             200,
         )
         self.assertEqual(next_page["items"][0]["price_pkr"], "1.25")
+        self.assertIsNone(next_page["items"][0]["verification_status"])
         await self.call(
             self.customer,
             "GET",

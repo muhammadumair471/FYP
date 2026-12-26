@@ -1,6 +1,6 @@
 # Dispatch AI web client
 
-The React shell uses FastAPI accounts, grants and read-only workspace views. The homepage and /loads remain a separate **Demo** marketplace. Posting, quoting and acceptance in that preview stay on this browser and do not create server records. Use only fictional freight there. Existing email-only demo profiles cannot authenticate. The older dispatch-demo-v1 storage key is left untouched.
+The [customer portal](CUSTOMER.md) connects Post a load, My loads, offer comparison, bookings and trip status to FastAPI. Other role workspaces remain read-only. Sample cards on the homepage, /loads and /demo/activity still use a separate local **Demo** marketplace. Use only fictional freight there. Existing email-only demo profiles cannot authenticate. The older dispatch-demo-v1 storage key is left untouched.
 
 ## Windows PowerShell
 
@@ -52,7 +52,7 @@ Playwright uses installed Microsoft Edge. Browser regression tests use fictional
 ## Manual checks
 
 1. Open /profile while signed out. Expect /login. Try incorrect credentials and verify a generic error. Use Create an account with a fresh test email, a full name and a unique 12–128 character passphrase containing at least four distinct characters. Only Customer and Transporter are public registration choices.
-2. Confirm the original protected page opens after sign-in. Open the profile menu, select Workspace, then My shipments as a customer. The empty state is expected for a new account. Visit /dashboard on a transporter account and check available loads, offers, carrier bookings and personal vehicles.
+2. Confirm the original protected page opens after sign-in. Open the profile menu, select Workspace, then My loads as a customer. The empty state is expected for a new account. Visit /dashboard on a transporter account and check available loads, offers, carrier bookings and personal vehicles.
 3. Reload a protected page. Expect POST /auth/refresh followed by profile and grant requests. Check cookie attributes in browser tools without copying credentials. Access JWTs live in memory. The rotating refresh cookie is Secure, HttpOnly and SameSite Strict. Only the separate CSRF proof uses sessionStorage. A new tab without that proof requires login. Login and logout signal other open tabs to clear their session. Web Locks serialize rotation where available. Reauthenticate if a duplicated tab loses its proof.
 4. With existing test memberships select Refresh roles. Verify each company has separate navigation for owner, dispatcher or driver. Only authorized company transporters see company bidding links. Owners can read fleet profit. Drivers can read their assignments. Admin access displays current grant information only. Admin verification endpoints are pending. The backend enforces authorization on every data request.
 5. As a customer enter /dashboard/admin/personal/roles. Expect an unavailable section. Try a different company's workspace URL and verify no records appear. At phone width check the menu, keyboard navigation, Escape and profile dropdown.

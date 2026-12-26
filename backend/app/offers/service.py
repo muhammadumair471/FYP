@@ -41,6 +41,9 @@ class Offers:
         )
         values = {"carrier": self.carrier}
         sql = "SELECT * FROM dispatch_auth.quotes(:carrier) WHERE true"
+        if self.carrier is None:
+            sql = """SELECT q.*, dispatch_auth.quote_verification(q.id) AS verification_status
+                     FROM dispatch_auth.quotes(:carrier) q WHERE true"""
         if lid:
             sql += " AND load_id=:lid"
             values["lid"] = lid

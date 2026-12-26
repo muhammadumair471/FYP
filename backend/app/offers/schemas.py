@@ -73,6 +73,7 @@ class OfferView(BaseModel):
     load_id: UUID
     carrier_id: UUID
     carrier_name: str
+    verification_status: Literal["pending", "verified", "rejected"] | None = None
     price_pkr: Decimal
     currency: Literal["PKR"]
     estimated_pickup: datetime | None
@@ -81,6 +82,17 @@ class OfferView(BaseModel):
     revision: int
     status: Status
     created_at: datetime
+
+    @field_validator("message", "carrier_name")
+    @classmethod
+    def hide_contacts(cls, value):
+        if not value:
+            return value
+        return re.sub(
+            r"(?i)\S+@\S+|(?:https?://|www\.)\S+|\+?\d(?:[\s().-]*\d){6,}",
+            "[contact hidden]",
+            value,
+        )
 
 
 class Withdrawn(BaseModel):

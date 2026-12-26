@@ -54,7 +54,7 @@ if ($LASTEXITCODE) { throw 'Inspect schema drift' }
 & $py -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ~~~
 
-Expect 0010 (head). Back up before upgrading. With the API stopped, an unused test database can run & $py -m alembic downgrade 0009. The migration refuses to discard populated new fields or lodging records. Prefer a forward fix after use.
+Expect 0011 (head). Back up before upgrading. With the API stopped, an unused test database can run & $py -m alembic downgrade 0009. The migration refuses to discard populated new fields or lodging records. Prefer a forward fix after use.
 
 ## Fictional example
 

@@ -5,7 +5,7 @@ import { money, display } from "../utils/format";
 import { date } from "../market";
 import RouteSearch from "../components/RouteSearch";
 export default function LoadBoard({ home = false, mine = false }) {
-  const { db, user, dashboard, post, open } = useDemo();
+  const { db, user, dashboard, open } = useDemo();
   const { pathname, search } = useLocation();
   const params = new URLSearchParams(search);
   const results = db.loads.filter((l) =>
@@ -36,7 +36,7 @@ export default function LoadBoard({ home = false, mine = false }) {
             View all loads <ArrowRight />
           </Link>
         ) : mine && user?.role === "Customer" ? (
-          <button onClick={post}>+ Post a load</button>
+          <button onClick={() => open("post")}>+ Demo load</button>
         ) : (
           <Link to="/loads">{search ? "Clear filters" : "All loads"}</Link>
         )}

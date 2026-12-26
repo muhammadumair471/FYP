@@ -5,6 +5,7 @@ import SiteLayout from "../layouts/SiteLayout";
 import LandingPage from "../pages/LandingPage";
 import LoadBoard from "../pages/LoadBoard";
 import AuthPage from "../pages/AuthPage";
+import Portal from "../customer/Portal";
 import Workspace from "../layouts/Workspace";
 import "../shell.css";
 
@@ -44,6 +45,7 @@ export default function AppRoutes() {
         <Route path="loads" element={<LoadBoard />} />
         <Route element={<Protected />}>
           <Route path="demo/activity" element={<LoadBoard mine />} />
+          <Route path="dashboard/customer/personal/*" element={<Portal />} />
           <Route path="dashboard" element={<Workspace />} />
           <Route path="dashboard/:role/:scope/:view" element={<Workspace />} />
           <Route path="profile" element={<Workspace profile />} />

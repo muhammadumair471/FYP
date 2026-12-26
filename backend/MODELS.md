@@ -57,7 +57,7 @@ try {
 }
 ~~~
 
-Expect 0010 (head), no pending upgrade operations and 19 passing tests plus skipped scratch-only authentication, onboarding, fleet, load, offer, booking and dispatch tests. Without the test flag the six fixture tests also skip. See [the full isolated test command](AUTH.md). Test changes roll back on session close.
+Expect 0011 (head), no pending upgrade operations and 19 passing tests plus skipped scratch-only authentication, onboarding, fleet, load, offer, booking and dispatch tests. Without the test flag the six fixture tests also skip. See [the full isolated test command](AUTH.md). Test changes roll back on session close.
 
 All samples are fictional. Seven users have disabled password markers. Two companies each have two drivers and two Mazda vehicles with different synthetic capacities, a planned internal trip and a pending expense. Two open loads each have two invented quotes. No amount represents a market rate. The command refuses non-local hosts and existing unrelated account datasets. It skips insertion when the demo customer exists and does not repair edited fixtures or refresh dates.
 
