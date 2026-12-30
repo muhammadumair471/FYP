@@ -52,7 +52,7 @@ The default proxy uses /api/v1. No additional npm dependencies are needed. Use [
 1. Visit the protected dashboard signed out, then sign in as a customer. Verify an empty account shows no sample records. Try the same URL with a transporter-only account and check that access is refused.
 2. Select Create shipment. Use two configured stops and a future window in Pakistan time. Try empty required fields, identical stops, zero kg, an end before start and partial dimensions. Confirm no publish takes place. Use a valid category, description and positive weight. Optional images are limited to five JPEG/PNG files of at most 5,000,000 bytes and 12 million pixels each.
 3. Submit a fictional test shipment. Verify private photos on detail and the record in My loads after reload. If an upload fails, retry in the same tab. The form retains the draft ID and remaining upload keys until navigation. After leaving the page the selected files are lost. Review the draft before publishing it with only successful uploads, or cancel and start over.
-4. In a separate browser profile use [the transporter API walkthrough](../backend/OFFERS.md) with a compatible vehicle to submit a fictional offer. The public Find loads sample board and Demo activity are separate local previews. They do not submit offers to FastAPI.
+4. In a separate browser profile use [the transporter API walkthrough](../backend/OFFERS.md) with a compatible vehicle to submit a fictional offer. Find loads opens the live transporter feed. The customer cannot bid on their own shipment.
 5. Open Compare offers. Check price ordering, transporter name, company verification, timing and notes. Independent carrier verification is unavailable. The offer schema masks common email, URL and phone patterns. Free text cannot guarantee removal of every private detail. Never enter contact or payment credentials in notes. Exact customer stops and photos are owner-only.
 6. Dismiss acceptance and confirm no write occurs. Confirm a current quote, check the booking and reload Trip status. The API verifies the reviewed price and revision. Stale offers require a refresh. Payment is offline and direct. Trip status shows reported events, without GPS or private fleet information.
 7. Request cancellation before pickup. The opposite party decides. For a separate open shipment dismiss cancellation first, then confirm with a reason. Verify Cancelled in My loads.
@@ -86,7 +86,7 @@ All paths below are relative to C:\Users\umair\Desktop\FYP\dispatch-ai.
 | frontend-web/src/customer/shared.jsx | API helpers, seed labels, confirmations and error handling |
 | frontend-web/src/customer/portal.css | Desktop and phone layouts |
 | frontend-web/src/routes/AppRoutes.jsx, frontend-web/src/routes/workspaces.js | Protected routing and role navigation |
-| frontend-web/src/context/DemoContext.jsx, frontend-web/src/pages/LoadBoard.jsx | Separate live posting from explicit local preview |
+| frontend-web/src/pages/LoadBoard.jsx | Direct eligible carriers to the live marketplace |
 | backend/app/offers/schemas.py, backend/app/offers/service.py | Safe comparison fields and scoped lookup |
 | backend/migrations/versions/0011_quote_verification.py | Owner-only company verification lookup |
 | frontend-web/customer.spec.js, frontend-web/market.spec.js, backend/tests/test_offers.py | Browser and API regression tests |

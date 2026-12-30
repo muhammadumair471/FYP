@@ -1,6 +1,6 @@
 # Dispatch AI web client
 
-The [customer portal](CUSTOMER.md) connects Post a load, My loads, offer comparison, bookings and trip status to FastAPI. Other role workspaces remain read-only. Sample cards on the homepage, /loads and /demo/activity still use a separate local **Demo** marketplace. Use only fictional freight there. Existing email-only demo profiles cannot authenticate. The older dispatch-demo-v1 storage key is left untouched.
+The [customer portal](CUSTOMER.md) publishes shipments to FastAPI. [Find loads](TRANSPORTER.md) uses the selected transporter’s authorized marketplace feed. The website ignores old browser-only samples and never imports them into PostgreSQL.
 
 ## Windows PowerShell
 
@@ -57,7 +57,7 @@ Playwright uses installed Microsoft Edge. Browser regression tests use fictional
 4. With existing test memberships select Refresh roles. Verify each company has separate navigation for owner, dispatcher or driver. Only authorized company transporters see company bidding links. Owners can read fleet profit. Drivers can read their assignments. Admin access displays current grant information only. Admin verification endpoints are pending. The backend enforces authorization on every data request.
 5. As a customer enter /dashboard/admin/personal/roles. Expect an unavailable section. Try a different company's workspace URL and verify no records appear. At phone width check the menu, keyboard navigation, Escape and profile dropdown.
 6. Stop the API temporarily. Check login errors and section retry. Successful logout revokes the session. If the server is unavailable the app clears local access and warns that revocation could not be confirmed. An expired or rejected refresh returns to login. Concurrent 401s share one refresh. Only GET requests are automatically retried once.
-7. In Demo activity, keep sample information fictional. The demo stores only sample activity and account identifiers for attribution. Clearing demo storage never deletes a backend account.
+7. Open Find loads while signed out, then sign in as a transporter. Verify the active carrier and compare against a compatible shipment published from a different customer account.
 
 ## Changed files
 
@@ -67,6 +67,6 @@ Playwright uses installed Microsoft Edge. Browser regression tests use fictional
 | [Axios and session state](src/services/api.js), [React hook](src/hooks/useSession.js) | Login, refresh, authenticated requests, role loading and logout |
 | [Auth page](src/pages/AuthPage.jsx), [profile menu](src/components/ProfileMenu.jsx), [navigation](src/components/Navigation.jsx), [styles](src/shell.css) | Forms, errors, responsive layout and account actions |
 | [Routes](src/routes/AppRoutes.jsx), [role groups](src/routes/workspaces.js), [workspace](src/layouts/Workspace.jsx) | Protected routes, company scopes, profile and live views |
-| [Demo context](src/context/DemoContext.jsx), [fixtures](src/market.js) | Preserve fictional freight without local authentication |
-| [Auth fixture](auth.fixture.js), [auth tests](auth.spec.js), [shell tests](shell.spec.js), [market test](market.spec.js) | Session, mobile, keyboard and demo regression coverage |
+| [Marketplace access](src/pages/LoadBoard.jsx), [transporter portal](src/transporter/Portal.jsx) | Select an authorized carrier and load matching shipments from FastAPI |
+| [Auth fixture](auth.fixture.js), [auth tests](auth.spec.js), [shell tests](shell.spec.js), [market test](market.spec.js) | Session, mobile, keyboard and marketplace regression coverage |
 | [Root README](../README.md), [API README](../backend/README.md), this guide | Setup and integration boundaries |

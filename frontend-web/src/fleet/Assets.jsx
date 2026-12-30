@@ -126,6 +126,7 @@ export default function Assets({ page }) {
     states = vehicle
       ? ["available", "maintenance", "unavailable"]
       : ["available", "off_duty", "suspended"];
+  const canEdit = scope.owner || (vehicle && scope.personal);
   const rows = scope[page].filter((r) => !filter || r.status === filter);
   const form = (row) => (
     <AssetForm row={row} vehicle={vehicle} states={states} />
@@ -134,7 +135,7 @@ export default function Assets({ page }) {
     <>
       <div className="cp-between">
         <Filter values={states} change={set} />
-        {scope.owner && form()}
+        {canEdit && form()}
       </div>
       {!rows.length ? (
         <Empty>No matching {page}</Empty>
@@ -168,7 +169,7 @@ export default function Assets({ page }) {
               </div>
               <div className="cp-actions">
                 <Badge state={r.status} />
-                {scope.owner && form(r)}
+                {canEdit && form(r)}
               </div>
             </div>
           ))}

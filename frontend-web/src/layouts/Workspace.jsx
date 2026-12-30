@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
-  ArrowUpRight,
   ChevronRight,
   LayoutDashboard,
   RefreshCw,
@@ -183,9 +182,6 @@ export default function Workspace({ profile = false }) {
         <Link to="/profile" className={profile ? "chosen" : ""}>
           <UserRound />
           My profile
-        </Link>
-        <Link to="/demo/activity">
-          Demo activity <ArrowUpRight />
         </Link>
       </aside>
       <section className="workspace-body">

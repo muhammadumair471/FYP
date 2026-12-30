@@ -19,16 +19,10 @@ export default function AuthPage({ signup = false }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   if (user) {
-    const from = /^\/(dashboard|profile|demo\/activity)(\/|$)/.test(state?.from)
+    const from = /^\/(dashboard|profile|loads)(\/|$)/.test(state?.from)
       ? state.from
       : "/dashboard";
-    return (
-      <Navigate
-        replace
-        to={state?.demo ? "/loads" : from}
-        state={state?.demo ? { demo: state.demo } : null}
-      />
-    );
+    return <Navigate replace to={from} />;
   }
   async function submit(e) {
     e.preventDefault();
@@ -106,7 +100,7 @@ export default function AuthPage({ signup = false }) {
                         value={name.toLowerCase()}
                         defaultChecked={
                           name ===
-                          (state?.demo && state.demo !== "post"
+                          (state?.from === "/loads"
                             ? "Transporter"
                             : "Customer")
                         }

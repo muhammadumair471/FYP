@@ -2,6 +2,12 @@
 
 Use [the web setup](README.md), [database guide](../backend/POSTGRESQL.md) and [marketplace API](../backend/OFFERS.md) to configure a checkout. The existing authenticated Axios client defaults to the Vite proxy at /api/v1. Keep secrets outside Vite. No new packages or migrations are required.
 
+## Find customer shipments
+
+Sign in with a transporter account separate from the posting customer. For a personal carrier open **My vehicles → Add vehicle**, enter the real registration, category, capacity in kg, current city and availability. Set status to available and the exclusive end date after the pickup day. For company work, use the authorized company carrier and have the fleet owner manage vehicles.
+
+Open **Available loads → Refresh loads**. Clear any filters. Only published, open, unexpired customer shipments matching available vehicles can appear. A customer or their own carrier company cannot bid on that shipment. Old browser samples and demo activity are disconnected. No browser-only data is uploaded or deleted.
+
 ## Windows PowerShell
 
 With the configured local database running, start each missing server in a separate terminal. Skip processes already serving these ports.
@@ -27,7 +33,7 @@ npm.cmd test -- --workers=1 --timeout=35000
 
 ## Manual acceptance
 
-Use fictional accounts in a disposable test environment. Use the [fleet examples](../backend/FLEET.md) to register an available vehicle with actual capacity and a separate customer to publish a compatible future load. The public /loads demo is separate from the authenticated board.
+Use fictional accounts in a disposable test environment. Use the [fleet examples](../backend/FLEET.md) to register an available vehicle with actual capacity and a separate customer to publish a compatible future load. Find loads opens the authenticated board. If multiple carriers are available, select the intended one. Within a transporter workspace Find loads preserves its scope.
 
 1. Open [the dashboard](http://localhost:5173/dashboard). Sign in as a transporter. Open the personal transporter dashboard and check the scope name. Repeat for a company that grants bidding authority. An account with only the customer role must be denied on /dashboard/transporter/personal/overview.
 2. Open Available loads. Select both cities, the Pakistan pickup date, vehicle category and equal minimum and maximum weights matching the shipment. Verify the inclusive result. Reverse the weight range and check the validation message. Exclude the shipment, check the empty state, then clear filters. With over 12 matches try Next page and First page.

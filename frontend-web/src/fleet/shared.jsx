@@ -129,7 +129,9 @@ export function Action({
           <form className="cp-form" onSubmit={save}>
             {scope && (
               <p>
-                {scope.company.name} · {scope.role}
+                {scope.personal
+                  ? "Personal vehicles"
+                  : scope.company.name + " · " + scope.role}
               </p>
             )}
             <fieldset disabled={busy}>{children}</fieldset>

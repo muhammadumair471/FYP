@@ -32,7 +32,14 @@ async function setup(page, session, view) {
       },
     ],
   };
-  const state = { requests: [], keys: [], fail: false, offers: [] };
+  const state = {
+    vehicles: [],
+    needsTruck: false,
+    requests: [],
+    keys: [],
+    fail: false,
+    offers: [],
+  };
   await page.route("**/api/v1/**", (route) => {
     const req = route.request(),
       url = new URL(req.url()),
@@ -47,7 +54,10 @@ async function setup(page, session, view) {
       });
     if (path === "/vehicle-categories")
       return send({ items: [{ id: "van", label: "Mazda", status: "active" }] });
-    if (!/^\/(loads|marketplace|offers|bookings)/.test(path))
+    if (
+      path !== "/users/me/vehicles" &&
+      !/^\/(loads|marketplace|offers|bookings)/.test(path)
+    )
       return route.fallback();
     const carrier = req.headers()["x-carrier-id"];
     state.requests.push({
@@ -55,6 +65,15 @@ async function setup(page, session, view) {
       carrier,
       params: Object.fromEntries(url.searchParams),
     });
+    if (path === "/users/me/vehicles") {
+      if (req.method() === "POST") {
+        state.vehicles.push({ ...req.postDataJSON(), id: "my-truck" });
+        return send(state.vehicles[0], 201);
+      }
+      return send({ items: state.vehicles });
+    }
+    if (path === "/loads" && state.needsTruck && !state.vehicles.length)
+      return send({ items: [] });
     if (path === "/loads")
       return send({
         items: url.searchParams.has("cursor") ? [] : [load],
@@ -182,4 +201,37 @@ test("mobile company quote validation, retry and booking access", async ({
   await page.goto(root + "other/bookings/trip/status");
   await expect(page.getByRole("alert")).toContainText("unavailable");
   expect(state.requests.some((r) => r.carrier === "private")).toBe(false);
+});
+
+test("Find loads uses the active carrier and supports personal vehicle setup", async ({
+  page,
+  sessionMock,
+}) => {
+  const state = await setup(page, sessionMock, "personal/offers");
+  state.needsTruck = true;
+  const find = page
+    .getByRole("navigation", { name: "Main" })
+    .getByText("Find loads");
+  await page.waitForURL("**/personal/offers");
+  await find.click();
+  await expect(page).toHaveURL(root + "personal/loads");
+  await page.getByText("Add or update a vehicle").click();
+  await page.getByText("Add vehicle", { exact: true }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Registration").fill("TEST-01");
+  await form.getByLabel("Category").selectOption("van");
+  await form.getByLabel("Registered capacity").fill("1500");
+  await form.getByLabel("Current city").selectOption("a");
+  await form.getByLabel("Available from").fill("2098-12-31");
+  await form.getByLabel("Available until").fill("2099-01-02");
+  await form.getByText("Save").click();
+  await expect(page.getByText("TEST-01")).toBeVisible();
+  await find.click();
+  await expect(page.getByText("Load #shipment")).toBeVisible();
+  await expect(page.getByText("Private address")).toHaveCount(0);
+  expect(state.requests.at(-1).carrier).toBe("solo");
+  await page.goto("/loads");
+  await page.getByText("Company firm").click();
+  await expect(page.getByText("Load #shipment")).toBeVisible();
+  expect(state.requests.at(-1).carrier).toBe("business");
 });

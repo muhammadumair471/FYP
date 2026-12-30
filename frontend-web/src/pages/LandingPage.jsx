@@ -1,9 +1,16 @@
 import { Plus, Truck } from "lucide-react";
-import { Link } from "react-router-dom";
-import { useDemo } from "../hooks/useDemo";
+import { Link, useNavigate } from "react-router-dom";
+import { useSession } from "../hooks/useSession";
 import LoadBoard from "./LoadBoard";
 export default function LandingPage() {
-  const { post } = useDemo();
+  const { user, grants } = useSession();
+  const navigate = useNavigate();
+  function post() {
+    const from = "/dashboard/customer/personal/new";
+    if (!user) navigate("/register", { state: { from } });
+    else
+      navigate(grants.global_roles.includes("customer") ? from : "/dashboard");
+  }
   return (
     <>
       <section className="hero">

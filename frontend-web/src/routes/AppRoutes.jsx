@@ -20,13 +20,9 @@ import Workspace from "../layouts/Workspace";
 import "../shell.css";
 
 function RoleWorkspace() {
-  const { role, "*": view } = useParams();
+  const { role } = useParams();
   if (["owner", "dispatcher"].includes(role)) return <Fleet />;
-  return role === "transporter" && view !== "vehicles" ? (
-    <Transporter />
-  ) : (
-    <Workspace />
-  );
+  return role === "transporter" ? <Transporter /> : <Workspace />;
 }
 function Protected() {
   const { user } = useSession();
@@ -63,7 +59,10 @@ export default function AppRoutes() {
         <Route index element={<LandingPage />} />
         <Route path="loads" element={<LoadBoard />} />
         <Route element={<Protected />}>
-          <Route path="demo/activity" element={<LoadBoard mine />} />
+          <Route
+            path="demo/activity"
+            element={<Navigate replace to="/dashboard" />}
+          />
           <Route path="dashboard/customer/personal/*" element={<Portal />} />
           <Route path="dashboard/companies" element={<CompanySetup />} />
           <Route path="dashboard" element={<Workspace />} />

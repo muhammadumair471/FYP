@@ -14,6 +14,8 @@ import { workspaces } from "../routes/workspaces";
 import { api } from "../services/api";
 import { all, useData, Badge, Empty, pk, Seed } from "../customer/shared";
 import { money } from "../utils/format";
+import Assets from "../fleet/Assets";
+import { Scope } from "../fleet/shared";
 import { Filters, LoadDetail, Shipment } from "./Loads";
 import "../customer/portal.css";
 
@@ -84,6 +86,11 @@ function Portal({ group }) {
         aria-label="Transporter portal"
         className="cp-menu"
       >
+        {!company && (
+          <NavLink to={root + "/vehicles"}>
+            <Truck /> My vehicles
+          </NavLink>
+        )}
         {links.map(([Icon, label, path]) => (
           <NavLink key={path} to={root + "/" + path}>
             <Icon />
@@ -108,6 +115,9 @@ function Portal({ group }) {
                 </>
               }
             />
+            {!company && (
+              <Route path="vehicles" element={<PersonalVehicles />} />
+            )}
             <Route path="loads" element={<Board kind="loads" />} />
             <Route path="loads/:id" element={<LoadDetail />} />
             <Route path="loads/:id/offer" element={<LoadDetail bidding />} />
@@ -124,6 +134,37 @@ function Portal({ group }) {
     </main>
   );
 }
+function PersonalVehicles() {
+  const { categories, cities, root } = useCarrier();
+  const { value, notice, reload } = useData((signal) =>
+    all("/users/me/vehicles", signal),
+  );
+  return (
+    <>
+      <h1>My vehicles</h1>
+      <p>
+        Use the registered capacity and dates covering pickup. The end date is
+        excluded.
+      </p>
+      <Link to={root + "/loads"}>See available loads →</Link>
+      {notice || (
+        <Scope.Provider
+          value={{
+            base: "/users/me",
+            vehicles: value,
+            categories,
+            cities,
+            reload,
+            personal: true,
+          }}
+        >
+          <Assets page="vehicles" />
+        </Scope.Provider>
+      )}
+    </>
+  );
+}
+
 const active = ["in_transit", "scheduled", "confirmed"];
 const titles = {
   loads: "Available loads",
@@ -198,7 +239,7 @@ function Board({ kind, compact }) {
 function Records({ kind, filters, compact, grouped }) {
   const { read, root } = useCarrier();
   const [cursor, set] = useState();
-  const { value, notice } = useData(
+  const { value, notice, reload } = useData(
     (signal) =>
       read("/" + kind, signal, { ...filters, limit: compact ? 3 : 12, cursor }),
     cursor,
@@ -206,6 +247,14 @@ function Records({ kind, filters, compact, grouped }) {
   const heading = grouped ? filters.status.replaceAll("_", " ") : "";
   return (
     <div className="cp-box">
+      {kind === "loads" && (
+        <button
+          className="green"
+          onClick={() => (cursor ? set(undefined) : reload())}
+        >
+          Refresh loads
+        </button>
+      )}
       {grouped && <h2 className="capitalize">{heading}</h2>}
       {notice || (
         <>
@@ -214,9 +263,22 @@ function Records({ kind, filters, compact, grouped }) {
               <p>No {heading} bookings.</p>
             ) : (
               <Empty>
-                {kind === "loads"
-                  ? "No eligible loads found. Check the filters and vehicle availability, registered capacity and category."
-                  : "No offers found."}
+                {kind === "loads" ? (
+                  <div>
+                    <p>
+                      No eligible loads found. Check filters, vehicle category,
+                      registered capacity and pickup dates.
+                    </p>
+                    <p>Your own shipments are excluded.</p>
+                    {root === "/dashboard/transporter/personal" && (
+                      <Link to={root + "/vehicles"}>
+                        Add or update a vehicle →
+                      </Link>
+                    )}
+                  </div>
+                ) : (
+                  "No offers found."
+                )}
               </Empty>
             ))}
           {value.items.map((item) =>
