@@ -259,7 +259,12 @@ export function SchedulePickup({ booking, onScheduled }) {
                     <option value="">Choose a vehicle</option>
                     {choices.map((v) => (
                       <option key={v.id} value={v.id}>
-                        {v.registration} · {v.capacity_kg} kg
+                        {v.registration}
+                        {v.body_type && " · " + v.body_type}
+                        {v.cargo_length_ft &&
+                          " · " + Number(v.cargo_length_ft) + " ft"}
+                        {" · "}
+                        {v.capacity_kg} kg
                       </option>
                     ))}
                   </select>

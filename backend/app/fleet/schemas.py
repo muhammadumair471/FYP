@@ -61,7 +61,33 @@ class Input(BaseModel):
         return self
 
 
+def cargo_length(value):
+    if not re.fullmatch(r"[0-9]{1,3}(?:\.[0-9]{1,2})?", str(value)):
+        raise ValueError("Use feet with up to two decimal places")
+    return value
+
+
 class VehicleEdit(Input):
+    body_type: str | None = Field(
+        None, min_length=1, max_length=60, pattern=r"^[^\x00-\x1f\x7f]+$"
+    )
+    cargo_length_ft: (
+        Annotated[
+            Decimal,
+            Field(gt=0, lt=1000, decimal_places=2),
+            BeforeValidator(cargo_length),
+        ]
+        | None
+    ) = None
+
+    @model_validator(mode="after")
+    def clean_body(self):
+        if self.body_type is not None:
+            self.body_type = self.body_type.strip()
+            if not self.body_type:
+                raise ValueError("Supply a truck body type")
+        return self
+
     registration: Identifier | None = None
     category_id: UUID | None = None
     capacity_kg: Kg | None = None
@@ -130,6 +156,8 @@ class Document(BaseModel):
 
 
 class VehicleView(BaseModel):
+    body_type: str | None = None
+    cargo_length_ft: Decimal | None = None
     id: UUID
     company_id: UUID | None = None
     user_id: UUID | None = None

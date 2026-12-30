@@ -119,6 +119,20 @@ function Portal({ group }) {
                 <>
                   <h1>Transporter dashboard</h1>
                   <p>Browse open shipments and track your quotes and trips.</p>
+                  {!company && (
+                    <section className="cp-box cp-between">
+                      <div>
+                        <h2>Your trucks</h2>
+                        <p>
+                          Save each truck’s body type, cargo length and maximum
+                          payload. You can quote before adding a truck.
+                        </p>
+                      </div>
+                      <Link className="btn" to={root + "/vehicles"}>
+                        Manage trucks
+                      </Link>
+                    </section>
+                  )}
                   <Board kind="loads" compact />
                   <Board kind="offers" compact />
                   <Board kind="bookings" compact />
@@ -153,8 +167,9 @@ function PersonalVehicles() {
     <>
       <h1>My vehicles</h1>
       <p>
-        Use the registered capacity and dates covering pickup. The end date is
-        excluded.
+        Add each truck separately. Enter the usable cargo length in feet and the
+        maximum registered payload in kilograms. Mark trucks in use as
+        unavailable. The availability end date is excluded.
       </p>
       <Link to={root + "/loads"}>See available loads →</Link>
       {notice || (

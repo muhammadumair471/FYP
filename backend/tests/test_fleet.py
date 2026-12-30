@@ -47,6 +47,31 @@ class FleetTests(AccountCase):
         )
         return user, invitation["user_id"]
 
+    async def test_truck_specs(self):
+        for invalid in (
+            {"body_type": "   "},
+            {"body_type": "x" * 61},
+            {"cargo_length_ft": True},
+            {"cargo_length_ft": "-1"},
+            {"cargo_length_ft": "0"},
+            {"cargo_length_ft": "1.001"},
+        ):
+            await self.call(self.owner, "POST", self.vehicles, 422, {**DATA, **invalid})
+        truck = await self.call(
+            self.owner,
+            "POST",
+            self.vehicles,
+            201,
+            {**DATA, "body_type": " Box truck ", "cargo_length_ft": "40"},
+        )
+        path = self.vehicles + "/" + truck["id"]
+        self.assertEqual(truck["body_type"], "Box truck")
+        self.assertEqual(truck["cargo_length_ft"], "40.00")
+        await self.call(self.owner, "PATCH", path, 200, {"cargo_length_ft": "39.25"})
+        saved = await self.call(self.owner, "GET", path, 200)
+        self.assertEqual(saved["cargo_length_ft"], "39.25")
+        self.assertEqual(saved["capacity_kg"], DATA["capacity_kg"])
+
     async def test_capacity_and_crud(self):
         for bad in (0, -1, True, "0.0001", "NaN", "Infinity", 1000000000):
             await self.call(

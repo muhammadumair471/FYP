@@ -1,5 +1,9 @@
 # Fleet API and private documents
 
+## Private truck specifications
+
+Migration 0018 adds body_type (1–60 characters) and cargo_length_ft (positive decimal feet, up to two fractional digits and below 1000) to personal and company vehicles. Both fields may be omitted for older clients and existing records. Send a value to add or correct it. Changes return verification to pending. Neither field changes the vehicle category or the registered maximum payload in capacity_kg. Length is descriptive and does not automatically verify whether goods fit.
+
 ## Windows development setup
 
 Follow [PostgreSQL](POSTGRESQL.md), [authentication](AUTH.md) and [onboarding](ONBOARDING.md) setup first. Use the existing ignored credentials. Stop the previous Uvicorn instance before starting another on the same port.

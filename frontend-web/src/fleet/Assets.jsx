@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Badge, Empty } from "../customer/shared";
 import {
   useFleet,
@@ -11,7 +11,8 @@ import {
 } from "./shared";
 
 function AssetForm({ vehicle, row, states }) {
-  const { categories, cities, members, drivers } = useFleet();
+  const { categories, cities, members, drivers, personal } = useFleet();
+  const bodyList = useId();
   const candidates =
     vehicle || row
       ? []
@@ -37,6 +38,17 @@ function AssetForm({ vehicle, row, states }) {
       payload={(f) => {
         if (vehicle && f.available_until <= f.available_from)
           throw new RangeError("End date must follow the first available day.");
+        if (vehicle) {
+          f.body_type = f.body_type.trim();
+          for (const key of ["body_type", "cargo_length_ft"]) {
+            if (f[key]) continue;
+            if ((personal && !row) || row?.[key])
+              throw new RangeError(
+                "Enter the truck body type and usable cargo length.",
+              );
+            delete f[key];
+          }
+        }
         if (!vehicle && !f.license_number) delete f.license_number;
         if (row)
           for (const k of Object.keys(f)) if (f[k] === row[k]) delete f[k];
@@ -65,7 +77,40 @@ function AssetForm({ vehicle, row, states }) {
             value={row?.category_id}
           />
           <Input
-            title="Registered capacity (kg)"
+            title="Truck body type"
+            name="body_type"
+            list={bodyList}
+            placeholder="Choose or enter a type"
+            maxLength={60}
+            optional={row ? !row.body_type : !personal}
+            value={row?.body_type}
+          />
+          <datalist id={bodyList}>
+            {[
+              "Box truck",
+              "Flatbed",
+              "Open body",
+              "Container",
+              "Refrigerated truck",
+              "Tanker",
+              "Tipper",
+            ].map((type) => (
+              <option key={type} value={type} />
+            ))}
+          </datalist>
+          <Input
+            title="Usable cargo length (ft)"
+            name="cargo_length_ft"
+            type="number"
+            min="0.01"
+            max="999.99"
+            step="0.01"
+            placeholder="e.g. 40"
+            optional={row ? !row.cargo_length_ft : !personal}
+            value={row?.cargo_length_ft}
+          />
+          <Input
+            title="Registered capacity (kg) · maximum payload"
             name="capacity_kg"
             {...weightProps}
             value={row?.capacity_kg}
@@ -124,7 +169,9 @@ export default function Assets({ page }) {
     [filter, set] = useState("");
   const vehicle = page === "vehicles",
     states = vehicle
-      ? ["available", "maintenance", "unavailable"]
+      ? scope.personal
+        ? ["available", "unavailable"]
+        : ["available", "maintenance", "unavailable"]
       : ["available", "off_duty", "suspended"];
   const canEdit = scope.owner || (vehicle && scope.personal);
   const rows = scope[page].filter((r) => !filter || r.status === filter);
@@ -152,7 +199,11 @@ export default function Assets({ page }) {
                         scope.categories.find((c) => c.id === r.category_id)
                           ?.label
                       }{" "}
-                      · {r.capacity_kg} kg ·{" "}
+                      {r.body_type && " · " + r.body_type}
+                      {r.cargo_length_ft &&
+                        " · " + Number(r.cargo_length_ft) + " ft"}
+                      {" · "}
+                      {r.capacity_kg} kg max payload ·{" "}
                       {scope.cities.find((c) => c.id === r.city_id)?.city}
                     </p>
                     <p>

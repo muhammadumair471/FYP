@@ -14,6 +14,14 @@ class PersonalVehicle(Record, Base):
     __tablename__ = "personal_vehicles"
     __table_args__ = (
         sa.CheckConstraint(
+            "btrim(body_type) <> '' AND body_type !~ '[[:cntrl:]]'",
+            name="ck_personal_vehicles_body_type",
+        ),
+        sa.CheckConstraint(
+            "cargo_length_ft > 0 AND cargo_length_ft < 1000",
+            name="ck_personal_vehicles_cargo_length",
+        ),
+        sa.CheckConstraint(
             "verification_status IN ('pending','verified','rejected')",
             name="ck_personal_vehicles_verification",
         ),
@@ -53,6 +61,8 @@ class PersonalVehicle(Record, Base):
         sa.ForeignKey("dispatch.vehicle_categories.id")
     )
     registration: Mapped[str] = mapped_column(sa.Text)
+    body_type: Mapped[str | None] = mapped_column(sa.String(60))
+    cargo_length_ft: Mapped[Decimal | None] = mapped_column(sa.Numeric(5, 2))
     capacity_kg: Mapped[Decimal] = mapped_column(sa.Numeric(12, 3))
     city_id: Mapped[UUID] = mapped_column(sa.ForeignKey("dispatch.locations.id"))
     available_dates: Mapped[Range[date]] = mapped_column(DATERANGE)

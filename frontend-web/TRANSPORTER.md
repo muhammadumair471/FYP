@@ -18,6 +18,12 @@ After approval, reopen **My offers** to see the accepted status and open **Booki
 
 Open **Bookings → Select vehicle · Trip status**. Choose an available personal vehicle or use **Add vehicle**. Enter its registration, actual capacity, category, city and dates covering pickup through delivery. Availability ends at the start of the end date. Select the registration, review the approved times and choose **Schedule pickup**. The server checks compatibility and conflicting reservations. For company bookings the fleet owner or dispatcher assigns a truck and driver on the dispatch board.
 
+## Truck profiles
+
+An independent driver who carries loads personally uses the Transporter workspace. Open **Manage trucks → Add vehicle** from the personal overview, or use **My vehicles**. Save each registration separately. Choose or type a body style, enter usable cargo length in feet and enter the registered maximum payload in kg. Set unavailable while busy. Review and edit each record from My vehicles. Company drivers retain their existing permissions.
+
+Try two fictional trucks with different body types and lengths, then reload. Verify the saved details and mark one unavailable before scheduling. Only matching available trucks should be selectable. No vehicle registration is needed to send a quote.
+
 ## Windows PowerShell
 
 With the configured local database running, start each missing server in a separate terminal. Skip processes already serving these ports.

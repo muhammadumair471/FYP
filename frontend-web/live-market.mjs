@@ -154,6 +154,8 @@ try {
   await field(t, "registration").fill("TEST-" + randomUUID().slice(0, 8));
   await field(t, "category_id").selectOption({ label: "Mazda" });
   await field(t, "city_id").selectOption({ label: "Lahore" });
+  await field(t, "body_type").fill("Box truck");
+  await field(t, "cargo_length_ft").fill("40");
   await field(t, "capacity_kg").fill("600");
   await field(t, "available_from").fill(day);
   await field(t, "available_until").fill(
@@ -161,6 +163,7 @@ try {
   );
   await click(t, "Save");
   const picker = t.getByLabel("Vehicle for pickup");
+  await expect(picker).toContainText("Box truck · 40 ft · 600.000 kg");
   await picker.selectOption({ index: 1 });
   await capture(t, "vehicle");
   step = "reserve truck after approval";

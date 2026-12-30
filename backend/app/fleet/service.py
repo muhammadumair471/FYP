@@ -143,6 +143,8 @@ class Fleet:
             company_id=self.cid,
             user_id=getattr(item, "user_id", None),
             registration=item.registration,
+            body_type=item.body_type,
+            cargo_length_ft=item.cargo_length_ft,
             capacity_kg=item.capacity_kg,
             category_id=item.category_id,
             city_id=item.city_id,
@@ -280,7 +282,13 @@ class Fleet:
         if not start or not end or end <= start:
             raise HTTPException(422)
         item.available_dates = Range(start, end)
-        if data.keys() & {"capacity_kg", "category_id", "registration"}:
+        if data.keys() & {
+            "capacity_kg",
+            "category_id",
+            "registration",
+            "body_type",
+            "cargo_length_ft",
+        }:
             item.verification_status = "pending"
 
     def download(self, uid, did):

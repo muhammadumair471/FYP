@@ -66,8 +66,11 @@ async function setup(page, session, view) {
     });
     if (path === "/users/me/vehicles") {
       if (req.method() === "POST") {
-        state.vehicles.push({ ...req.postDataJSON(), id: "my-truck" });
-        return send(state.vehicles[0], 201);
+        state.vehicles.push({
+          ...req.postDataJSON(),
+          id: "my-truck-" + state.vehicles.length,
+        });
+        return send(state.vehicles.at(-1), 201);
       }
       return send({ items: state.vehicles });
     }
@@ -271,4 +274,37 @@ test("transporter sets a price and replaces the pending offer", async ({
     price_pkr: "2.45",
     expected_revision: 1,
   });
+});
+
+test("personal transporter saves separate truck profiles on a narrow screen", async ({
+  page,
+  sessionMock,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  const state = await setup(page, sessionMock, "personal/overview");
+  await page.getByText("Manage trucks").click();
+  for (const [registration, body, length, capacity] of [
+    ["TEST-01", "Box truck", "40", "1500"],
+    ["TEST-02", "Custom open body", "18.5", "900"],
+  ]) {
+    await page.getByText("Add vehicle", { exact: true }).click();
+    const form = page.getByRole("dialog");
+    await form.getByLabel("Registration").fill(registration);
+    await form.getByLabel("Category").selectOption("van");
+    await form.getByLabel("Truck body type").fill(body);
+    await form.getByLabel("Usable cargo length").fill(length);
+    await form.getByLabel("Registered capacity").fill(capacity);
+    await form.getByLabel("Current city").selectOption("a");
+    await form.getByLabel("Available from").fill("2098-12-31");
+    await form.getByLabel("Available until").fill("2099-01-02");
+    await form.getByText("Save").click();
+    await expect(page.getByText(registration)).toBeVisible();
+  }
+  expect(state.vehicles).toHaveLength(2);
+  await expect(page.locator("main")).toContainText(
+    "Box truck · 40 ft · 1500 kg",
+  );
+  await expect(page.locator("main")).toContainText(
+    "Custom open body · 18.5 ft · 900 kg",
+  );
 });
