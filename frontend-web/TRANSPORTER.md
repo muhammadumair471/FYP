@@ -1,12 +1,12 @@
 # Transporter portal
 
-Use [the web setup](README.md), [database guide](../backend/POSTGRESQL.md) and [marketplace API](../backend/OFFERS.md) to configure a checkout. The existing authenticated Axios client defaults to the Vite proxy at /api/v1. Keep secrets outside Vite. No new packages or migrations are required.
+Use [the web setup](README.md), [database guide](../backend/POSTGRESQL.md) and [marketplace API](../backend/OFFERS.md) to configure a checkout. The existing authenticated Axios client defaults to the Vite proxy at /api/v1. Keep secrets outside Vite. Apply migration 0016 and refresh runtime grants before using the updated feed.
 
 ## Find customer shipments
 
-Sign in with a transporter account separate from the posting customer. For a personal carrier open **My vehicles → Add vehicle**, enter the real registration, category, capacity in kg, current city and availability. Set status to available and the exclusive end date after the pickup day. For company work, use the authorized company carrier and have the fleet owner manage vehicles.
+Sign in with a transporter account separate from the posting customer. Browse first without a vehicle. To submit an offer as a personal carrier open **My vehicles → Add vehicle**, enter the real registration, category, capacity in kg, current city and availability. Set status to available and the exclusive end date after the pickup day. For company work, use the authorized company carrier and have the fleet owner manage vehicles.
 
-Open **Available loads → Refresh loads**. Clear any filters. Only published, open, unexpired customer shipments matching available vehicles can appear. A customer or their own carrier company cannot bid on that shipment. Old browser samples and demo activity are disconnected. No browser-only data is uploaded or deleted.
+Open **Available loads → Refresh loads**. Clear any filters. Published, open, unexpired customer shipments appear regardless of vehicle registration, category or capacity unless you apply filters. Self and own-company listings remain excluded. A customer or their own carrier company cannot bid on that shipment. Old browser samples and demo activity are disconnected. No browser-only data is uploaded or deleted.
 
 ## Windows PowerShell
 
@@ -14,6 +14,10 @@ With the configured local database running, start each missing server in a separ
 
 ~~~powershell
 Set-Location -LiteralPath 'C:\Users\umair\Desktop\FYP\dispatch-ai\backend'
+.\.venv\Scripts\python.exe -m alembic upgrade head
+if ($LASTEXITCODE) { throw 'Migration failed' }
+.\.venv\Scripts\python.exe -m scripts.grant_runtime
+if ($LASTEXITCODE) { throw 'Grant failed' }
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ~~~
 
@@ -37,7 +41,7 @@ Use fictional accounts in a disposable test environment. Use the [fleet examples
 
 1. Open [the dashboard](http://localhost:5173/dashboard). Sign in as a transporter. Open the personal transporter dashboard and check the scope name. Repeat for a company that grants bidding authority. An account with only the customer role must be denied on /dashboard/transporter/personal/overview.
 2. Open Available loads. Select both cities, the Pakistan pickup date, vehicle category and equal minimum and maximum weights matching the shipment. Verify the inclusive result. Reverse the weight range and check the validation message. Exclude the shipment, check the empty state, then clear filters. With over 12 matches try Next page and First page.
-3. Verify an overweight load or incompatible category is excluded for a carrier with just one vehicle. Open an eligible load and check its window and dimensions. Check that no private address, customer phone, driver, registration or fleet list appears. The server decides eligibility and may hide a load entirely.
+3. Verify an overweight load or incompatible category is visible but the server rejects its offer. Repeat with no vehicle. Open a listing and check its window and dimensions. Check that no private address, customer phone, driver, registration or fleet list appears. Register an available matching vehicle and retry the offer.
 4. Try a zero price, pickup at the window end and delivery before pickup. Each must prevent submission. Use a fictional test amount of PKR 1.25 and valid future PKT times. Label notes as fictional. Confirm My offers shows submitted. Reopen the load and verify a second quote is blocked. For an interrupted request retry unchanged without leaving the form to reuse its request key.
 5. Accept as the separate customer. Reopen My offers and filter accepted. Check Active bookings, select the confirmed booking and refresh Trip status. Compare the event times to the customer history. Payment stays offline. A completed booking should appear under delivered and disappear from active results.
 6. Switch to another carrier. Paste the earlier booking URL with the new scope and verify access is denied. Try an unauthorized company UUID and verify no marketplace requests. Check X-Carrier-Id follows the authorized membership or personal carrier. No fleet endpoints are used by these pages.

@@ -100,8 +100,8 @@ export default function Navigation() {
               required vehicle category.
             </p>
             <p>
-              Transporters register available vehicles and use Find loads to
-              quote on matching shipments.
+              Transporters can browse without a truck. A matching available
+              vehicle is required to submit an offer.
             </p>
             <p>
               Customers compare offers, confirm one booking and follow progress.

@@ -151,9 +151,14 @@ export function LoadDetail({ bidding }) {
         </>
       )}
       <p className="mt-4">
-        Only open loads with an available matching vehicle and sufficient
-        registered capacity are eligible. Reservations and changes to the pickup
-        window can affect eligibility.
+        You can browse without a vehicle. To submit an offer, you need an
+        available vehicle of the required category with enough registered
+        capacity for the pickup date.
+        {root === "/dashboard/transporter/personal" && (
+          <Link className="green" to={root + "/vehicles"}>
+            {" "}Add or update a vehicle
+          </Link>
+        )}
       </p>
     </>
   );
@@ -208,7 +213,7 @@ function Quote({ load }) {
       setBusy(false);
       set(
         {
-          403: "Check carrier permission and eligible vehicle availability.",
+          403: "Offer blocked. Check your bidding permission and make sure an available vehicle matches the category, weight and pickup date.",
           409: "This load may have closed or already have an offer. Check My offers.",
           422: "Check amount, timing and notes.",
         }[err.response?.status] || problem(err),

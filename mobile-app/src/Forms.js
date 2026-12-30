@@ -72,6 +72,12 @@ export function Form({
       <Text style={s.heading}>
         {load ? "Submit an offer" : "Post a shipment"}
       </Text>
+      {load && (
+        <Text style={s.sub}>
+          Submitting an offer requires an available vehicle matching the category,
+          weight and pickup date.
+        </Text>
+      )}
       {draft ? (
         <Text style={s.sub}>
           Draft saved. Add optional photos and publish when ready.

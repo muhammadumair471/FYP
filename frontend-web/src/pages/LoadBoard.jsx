@@ -16,8 +16,7 @@ export default function LoadBoard({ home = false }) {
       {!session.user ? (
         <>
           <p className="my-4">
-            Sign in as a transporter to see customer shipments that match your
-            vehicles.
+            Sign in as a transporter to browse open customer shipments.
           </p>
           <Link className="btn" to="/login" state={{ from: "/loads" }}>
             Log in to find loads
@@ -26,7 +25,7 @@ export default function LoadBoard({ home = false }) {
       ) : carriers.length ? (
         <>
           <p className="my-4">
-            Choose a carrier to view matching customer shipments.
+            Choose a carrier to browse open customer shipments.
           </p>
           <div className="flex flex-wrap gap-3">
             {carriers.map(({ root, company }) => (

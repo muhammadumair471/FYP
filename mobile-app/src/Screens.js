@@ -310,7 +310,7 @@ export function Screens(props) {
                   ? "No active bookings."
                   : "No bookings yet."
                 : carrier
-                  ? "No eligible loads. Check vehicle availability, category and registered capacity in your fleet or Account."
+                  ? "No open loads found. Clear filters or refresh to check for new shipments."
                   : "No shipments yet. Select Post to create one."}
             </Text>
           )}

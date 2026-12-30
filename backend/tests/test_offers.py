@@ -10,6 +10,25 @@ from scripts.seed_demo import demo_id
 
 
 class OfferTests(OfferCase):
+    async def test_browse_without_vehicle_but_require_one_to_quote(self):
+        _, user = await self.account()
+        profile = await self.call(
+            user, "POST", "users/me/roles", 200, {"role": "transporter"}
+        )
+        headers = {
+            "Authorization": "Bearer " + user,
+            "X-Carrier-Id": profile["personal_carrier_id"],
+        }
+        response = await self.client.get(
+            "loads", headers=headers, params={"category_id": self.payload["category_id"]}
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual([r["id"] for r in response.json()["items"]], [self.load])
+        self.assertEqual((await self.post(headers=headers)).status_code, 403)
+        offers = await self.call(self.customer, "GET", self.path, 200)
+        self.assertEqual(offers["items"], [])
+        self.assertEqual((await self.post()).status_code, 201)
+
     async def test_permissions_and_capacity(self):
         denied = await self.post(
             headers={**self.headers, "Authorization": "Bearer " + self.customer}
@@ -181,7 +200,7 @@ class OfferTests(OfferCase):
 
     async def test_discovery_filters_and_sort(self):
         light = await self.publish(weight_kg="1200")
-        await self.publish(weight_kg="2500.001")
+        heavy = await self.publish(weight_kg="2500.001")
         filters = {
             k: self.payload[k] for k in ("pickup_id", "destination_id", "category_id")
         }
@@ -204,7 +223,10 @@ class OfferTests(OfferCase):
         cursor = first.json()["next_cursor"]
         second = await search(cursor=cursor)
         self.assertEqual(second.json()["items"][0]["id"], self.load)
-        self.assertIsNone(second.json()["next_cursor"])
+        third = await search(cursor=second.json()["next_cursor"])
+        self.assertEqual(third.json()["items"][0]["id"], heavy)
+        self.assertIsNone(third.json()["next_cursor"])
+        self.assertEqual((await self.post("loads/" + heavy + "/offers")).status_code, 403)
         tied = await self.publish(weight_kg="1200")
         first_tie = (await search(max_weight_kg="1200")).json()
         second_tie = (
@@ -223,7 +245,7 @@ class OfferTests(OfferCase):
             (await search(destination_id=str(uuid4()))).json()["items"], []
         )
         self.assertEqual(
-            (await search(sort="weight_desc")).json()["items"][0]["id"], self.load
+            (await search(sort="weight_desc")).json()["items"][0]["id"], heavy
         )
 
     async def test_expired_load_rejects_offer(self):

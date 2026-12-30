@@ -107,7 +107,7 @@ function Portal({ group }) {
                 <>
                   <h1>Transporter dashboard</h1>
                   <p>
-                    Find compatible freight and track your quotes and trips.
+                    Browse open shipments and track your quotes and trips.
                   </p>
                   <Board kind="loads" compact />
                   <Board kind="offers" compact />
@@ -264,18 +264,7 @@ function Records({ kind, filters, compact, grouped }) {
             ) : (
               <Empty>
                 {kind === "loads" ? (
-                  <div>
-                    <p>
-                      No eligible loads found. Check filters, vehicle category,
-                      registered capacity and pickup dates.
-                    </p>
-                    <p>Your own shipments are excluded.</p>
-                    {root === "/dashboard/transporter/personal" && (
-                      <Link to={root + "/vehicles"}>
-                        Add or update a vehicle →
-                      </Link>
-                    )}
-                  </div>
+                  "No open loads found. Clear filters or refresh to check for new shipments."
                 ) : (
                   "No offers found."
                 )}

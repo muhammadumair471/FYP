@@ -54,7 +54,7 @@ class Loads:
     def listing(self, lid):
         row = (
             self.db.execute(
-                text("SELECT * FROM dispatch_auth.freight(:carrier) WHERE id=:id"),
+                text("SELECT * FROM dispatch_auth.browse_freight(:carrier) WHERE id=:id"),
                 {"carrier": self.carrier, "id": lid},
             )
             .mappings()
@@ -70,7 +70,7 @@ class Loads:
         where = []
         values = {"n": params.limit + 1}
         if self.carrier:
-            source = "dispatch_auth.freight(:carrier)"
+            source = "dispatch_auth.browse_freight(:carrier)"
             values["carrier"] = self.carrier
             model = Listing
         elif lid:

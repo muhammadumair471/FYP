@@ -136,33 +136,6 @@ class LoadTests(AccountCase):
         )
         await self.call(self.customer, "POST", path + "/publish", 200)
         detail = "marketplace/" + path
-        self.assertEqual(
-            (await self.client.get(detail, headers=headers)).status_code, 404
-        )
-        vehicle = await self.call(
-            user,
-            "POST",
-            "users/me/vehicles",
-            201,
-            {
-                "registration": "Fictional-51",
-                "city_id": self.payload["pickup_id"],
-                "category_id": self.payload["category_id"],
-                "capacity_kg": "2000",
-                "available_from": self.start.date().isoformat(),
-                "available_until": (self.start.date() + timedelta(days=3)).isoformat(),
-            },
-        )
-        self.assertEqual(
-            (await self.client.get(detail, headers=headers)).status_code, 404
-        )
-        await self.call(
-            user,
-            "PATCH",
-            "users/me/vehicles/" + vehicle["id"],
-            200,
-            {"capacity_kg": "2000.125"},
-        )
         for url in (detail, "loads?pickup_date=" + self.start.date().isoformat()):
             response = await self.client.get(url, headers=headers)
             self.assertEqual(response.status_code, 200, response.text)
@@ -179,6 +152,30 @@ class LoadTests(AccountCase):
             ):
                 self.assertNotIn(secret, response.text)
             self.assertIn(path.split("/")[1], response.text)
+        vehicle = await self.call(
+            user,
+            "POST",
+            "users/me/vehicles",
+            201,
+            {
+                "registration": "Fictional-51",
+                "city_id": self.payload["pickup_id"],
+                "category_id": self.payload["category_id"],
+                "capacity_kg": "2000",
+                "available_from": self.start.date().isoformat(),
+                "available_until": (self.start.date() + timedelta(days=3)).isoformat(),
+            },
+        )
+        self.assertEqual(
+            (await self.client.get(detail, headers=headers)).status_code, 200
+        )
+        await self.call(
+            user,
+            "PATCH",
+            "users/me/vehicles/" + vehicle["id"],
+            200,
+            {"capacity_kg": "2000.125"},
+        )
         await self.call(user, "GET", path, 404)
         await self.call(user, "GET", path + "/images", 404)
         fake = {**headers, "X-Carrier-Id": str(demo_id("carrier-b"))}
@@ -281,17 +278,6 @@ class LoadTests(AccountCase):
         _, agent = await self.account()
         company = await self.call(
             agent, "POST", "companies", 201, {"name": "Fictional Carrier"}
-        )
-        vehicle = {
-            "registration": "Fictional-12",
-            "category_id": self.payload["category_id"],
-            "city_id": self.payload["pickup_id"],
-            "capacity_kg": "3000",
-            "available_from": self.start.date().isoformat(),
-            "available_until": (self.start.date() + timedelta(days=3)).isoformat(),
-        }
-        await self.call(
-            agent, "POST", "companies/" + company["id"] + "/vehicles", 201, vehicle
         )
         path = await self.draft()
         await self.call(self.customer, "POST", path + "/publish", 200)

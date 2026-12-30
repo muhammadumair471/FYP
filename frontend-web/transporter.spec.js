@@ -72,8 +72,6 @@ async function setup(page, session, view) {
       }
       return send({ items: state.vehicles });
     }
-    if (path === "/loads" && state.needsTruck && !state.vehicles.length)
-      return send({ items: [] });
     if (path === "/loads")
       return send({
         items: url.searchParams.has("cursor") ? [] : [load],
@@ -81,6 +79,7 @@ async function setup(page, session, view) {
       });
     if (path === "/marketplace/loads/shipment") return send(load);
     if (path === "/loads/shipment/offers") {
+      if (state.needsTruck && !state.vehicles.length) return send({}, 403);
       state.keys.push(req.headers()["idempotency-key"]);
       if (state.fail) return send({}, 503);
       state.offers = [
@@ -157,7 +156,7 @@ test("personal discovery, filters and cursor", async ({
       max_weight_kg: "1500",
     });
   await page.getByText("Next page").click();
-  await expect(page.getByText(/No eligible/)).toBeVisible();
+  await expect(page.getByText(/No open loads/)).toBeVisible();
   expect(state.requests.at(-1).carrier).toBe("solo");
 });
 test("mobile company quote validation, retry and booking access", async ({
@@ -215,6 +214,15 @@ test("Find loads uses the active carrier and supports personal vehicle setup", a
   await page.waitForURL("**/personal/offers");
   await find.click();
   await expect(page).toHaveURL(root + "personal/loads");
+  await page.getByText("Load #shipment").click();
+  await expect(page.getByText(/browse without a vehicle/)).toBeVisible();
+  await page.getByText("Make an offer").click();
+  await page.getByLabel("Offer amount").fill("1.25");
+  await page.getByLabel("Estimated pickup").fill("2099-01-01T10:00");
+  await page.getByLabel("Estimated delivery").fill("2099-01-01T15:00");
+  await page.getByRole("button", { name: "Submit offer" }).click();
+  await expect(page.getByRole("alert")).toContainText("Offer blocked");
+  expect(state.offers).toHaveLength(0);
   await page.getByText("Add or update a vehicle").click();
   await page.getByText("Add vehicle", { exact: true }).click();
   const form = page.getByRole("dialog");
