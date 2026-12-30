@@ -259,7 +259,11 @@ export function Offers({ catalog }) {
             </div>
           </dl>
           <div className="cp-between">
-            <p>{o.message || "No notes supplied."}</p>
+            <p className="whitespace-pre-wrap">
+              <b>Transporter requirements</b>
+              <br />
+              {o.message || "None specified."}
+            </p>
             {load.status === "open" &&
             o.estimated_pickup &&
             new Date(o.estimated_pickup) > new Date() ? (
@@ -301,7 +305,13 @@ export function Offers({ catalog }) {
           </b>
           <p>Pickup {pk(selected.estimated_pickup)}</p>
           <p>Delivery {pk(selected.estimated_delivery)}</p>
-          {selected.message && <p>{selected.message}</p>}
+          {selected.message && (
+            <p className="whitespace-pre-wrap">
+              <b>Transporter requirements</b>
+              <br />
+              {selected.message}
+            </p>
+          )}
           <p>
             This closes competing offers. Arrange payment directly with the
             transporter.
@@ -364,6 +374,13 @@ export function Booking({ catalog }) {
             <dd>{pk(b.terms.estimated_delivery)}</dd>
           </div>
         </dl>
+        {b.quote.message && (
+          <p className="whitespace-pre-wrap">
+            <b>Transporter requirements</b>
+            <br />
+            {b.quote.message}
+          </p>
+        )}
         <p>
           Direct offline payment · {b.arrangement}. No payment is collected
           here.

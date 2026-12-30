@@ -94,18 +94,18 @@ try {
   await row.getByText("Quote a price").click();
   await field(t, "amount").waitFor();
   await expect(t.locator("body")).not.toContainText("Private test");
+  const requirements = "Fictional QA request: provide loading staff at pickup.";
   const offer = async (price) => {
     await field(t, "amount").fill(price);
     await field(t, "pickup").fill(day + "T10:00");
     await field(t, "delivery").fill(day + "T16:00");
-    await field(t, "message").fill("Fictional QA price");
-    await t.getByRole("button", { name: "Submit offer" }).click();
+    await field(t, "message").fill(requirements);
   };
   await offer("1.25");
-  await expect(t.getByRole("alert")).toContainText("Offer blocked");
+  await expect(t.getByText(/No personal vehicle registered/)).toBeVisible();
+  await expect(t.getByRole("button", { name: "Submit offer" })).toBeDisabled();
   console.log(step, "OK, offer blocked until matching truck");
   step = "register available truck";
-  await click(t, "Add or update a vehicle");
   await click(t, "Add vehicle");
   await field(t, "registration").fill("TEST-" + randomUUID().slice(0, 8));
   await field(t, "category_id").selectOption({ label: "Mazda" });
@@ -116,13 +116,13 @@ try {
     new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
   );
   await click(t, "Save");
-  await t.getByText(/600(?:[.]0+)? kg/).waitFor();
+  await t.getByText(/Vehicle details match/).waitFor();
   await capture(t, "vehicle");
   console.log(step, "OK");
   step = "submit offer";
-  await t.getByRole("link", { name: "Available loads", exact: true }).click();
-  await row.getByText("Quote a price").click();
-  await offer("1.25");
+  await expect(field(t, "amount")).toHaveValue("1.25");
+  await expect(field(t, "message")).toHaveValue(requirements);
+  await t.getByRole("button", { name: "Submit offer" }).click();
   await t.getByText("Awaiting customer approval").waitFor();
   await capture(t, "submitted");
   await t.getByRole("link", { name: "Revise offer", exact: true }).click();
@@ -135,7 +135,9 @@ try {
   await click(c, "Review offers");
   await expect(c.locator("article")).toHaveCount(1);
   await expect(c.locator("article")).toContainText("PKR 1.35");
+  await expect(c.locator("article")).toContainText(requirements);
   await click(c, "Approve offer");
+  await expect(c.getByRole("dialog")).toContainText(requirements);
   await click(c, "Go back");
   expect(approvals).toBe(0);
   await click(c, "Approve offer");
@@ -150,6 +152,7 @@ try {
   await c.getByText("Booking details").waitFor();
   await expect(c.locator("main")).toContainText("PKR 1.35");
   await expect(c.locator("main")).toContainText("Direct offline payment");
+  await expect(c.locator("main")).toContainText(requirements);
   await capture(c, "customer-booking");
   console.log(step, "OK", booking);
   step = "verify the same booking in the carrier account";
@@ -164,9 +167,7 @@ try {
   await t.goto(carrier + "/loads");
   await t.getByText(/No open loads/).waitFor();
   expect(approvals).toBe(1);
-  expect(responses).toEqual([
-    ["Transporter", "/api/v1/loads/" + id + "/offers", 403],
-  ]);
+  expect(responses).toEqual([]);
   expect(failures).toEqual([]);
   console.log(step, "OK, booked load removed from feed");
 } catch (error) {

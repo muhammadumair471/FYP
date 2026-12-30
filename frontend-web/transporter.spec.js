@@ -230,10 +230,13 @@ test("Find loads uses the active carrier and supports personal vehicle setup", a
   await page.getByLabel("Offer amount").fill("1.25");
   await page.getByLabel("Estimated pickup").fill("2099-01-01T10:00");
   await page.getByLabel("Estimated delivery").fill("2099-01-01T15:00");
-  await page.getByRole("button", { name: "Submit offer" }).click();
-  await expect(page.getByRole("alert")).toContainText("Offer blocked");
+  await page
+    .getByLabel(/Requirements for the customer/)
+    .fill("Loading team needed");
+  const submit = page.getByRole("button", { name: "Submit offer" });
+  await expect(submit).toBeDisabled();
+  await expect(page.getByText(/No personal vehicle registered/)).toBeVisible();
   expect(state.offers).toHaveLength(0);
-  await page.getByText("Add or update a vehicle").click();
   await page.getByText("Add vehicle", { exact: true }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Registration").fill("TEST-01");
@@ -243,7 +246,11 @@ test("Find loads uses the active carrier and supports personal vehicle setup", a
   await form.getByLabel("Available from").fill("2098-12-31");
   await form.getByLabel("Available until").fill("2099-01-02");
   await form.getByText("Save").click();
-  await expect(page.getByText("TEST-01")).toBeVisible();
+  await expect(submit).toBeEnabled();
+  await expect(page.getByLabel("Offer amount")).toHaveValue("1.25");
+  await submit.click();
+  await expect(page.getByText("Awaiting customer approval")).toBeVisible();
+  expect(state.offers[0].message).toBe("Loading team needed");
   await find.click();
   await expect(page.getByText("Load #shipment")).toBeVisible();
   await expect(page.getByText("Private address")).toHaveCount(0);
@@ -259,6 +266,13 @@ test("transporter sets a price and replaces the pending offer", async ({
   sessionMock,
 }) => {
   const state = await setup(page, sessionMock, "personal/loads");
+  state.vehicles.push({
+    category_id: "van",
+    capacity_kg: "1500",
+    status: "available",
+    available_from: "2098-12-31",
+    available_until: "2099-01-02",
+  });
   await page.getByText("Quote a price").click();
   await page.getByLabel("Offer amount").fill("2.35");
   await page.getByLabel("Estimated pickup").fill("2099-01-01T10:00");

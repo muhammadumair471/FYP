@@ -286,7 +286,11 @@ function Records({ kind, filters, compact, grouped }) {
                     Pickup {pk(item.estimated_pickup)} · Delivery{" "}
                     {pk(item.estimated_delivery)}
                   </p>
-                  {item.message && <p>{item.message}</p>}
+                  {item.message && (
+                    <p className="whitespace-pre-wrap">
+                      Requirements · {item.message}
+                    </p>
+                  )}
                 </div>
                 <div className="cp-actions">
                   <Badge state={item.status} />

@@ -4,13 +4,13 @@ Use [the web setup](README.md), [database guide](../backend/POSTGRESQL.md) and [
 
 ## Find customer shipments
 
-Sign in with a transporter account separate from the posting customer. Browse first without a vehicle. To submit an offer as a personal carrier open **My vehicles → Add vehicle**, enter the real registration, category, capacity in kg, current city and availability. Set status to available and the exclusive end date after the pickup day. For company work, use the authorized company carrier and have the fleet owner manage vehicles.
+Sign in with a transporter account separate from the posting customer. Browse first without a vehicle. To submit an offer as a personal carrier open **Quote a price → Vehicle for this offer → Add vehicle**, enter the real registration, category, capacity in kg, current city and availability. Set status to available and the exclusive end date after the pickup day. For company work, use the authorized company carrier and have the fleet owner manage vehicles.
 
 Open **Available loads → Refresh loads**. Clear any filters. Published, open, unexpired customer shipments appear regardless of vehicle registration, category or capacity unless you apply filters. Self and own-company listings remain excluded. A customer or their own carrier company cannot bid on that shipment. Old browser samples and demo activity are disconnected. No browser-only data is uploaded or deleted.
 
 ## Send a price to the customer
 
-Choose **Available loads → Quote a price**. Enter your own total in PKR, pickup inside the published window and a later delivery time in Pakistan time. Add optional notes without contact details. Select **Submit offer**. A matching vehicle is required. The pending price appears in **My offers** under **Awaiting customer approval**.
+Choose **Available loads → Quote a price**. Enter your own total in PKR, pickup inside the published window and a later delivery time in Pakistan time. Enter optional **Requirements for the customer**, such as loading staff, without contact details. On the personal offer page you can register or edit your truck without leaving the form. The price, estimates and requirements stay in the form while you do so. Reloading or leaving the page discards unsent entries. Select **Submit offer** once the vehicle matches. The server still checks reservations and permissions. A matching vehicle is required. The pending price appears in **My offers** under **Awaiting customer approval**.
 
 To change a pending price choose **Revise offer**, check the prefilled times, enter the new amount and select **Send revised offer**. The server checks the revision and vehicle again. Refresh if the offer changed or the customer already booked. A submitted price does not create a booking or take payment.
 

@@ -2,7 +2,9 @@ import { money } from "../utils/format";
 import RoadMap from "../components/RoadMap";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { pk, Seed, RouteName, useData, problem } from "../customer/shared";
+import Assets from "../fleet/Assets";
+import { Scope } from "../fleet/shared";
+import { all, pk, Seed, RouteName, useData, problem } from "../customer/shared";
 import { useCarrier } from "./carrier";
 
 export function Filters({ apply }) {
@@ -138,7 +140,11 @@ export function LoadDetail({ bidding }) {
           {Date.parse(value.load.pickup_end) <= Date.now() ? (
             <p role="alert">The pickup window has closed.</p>
           ) : bidding ? (
-            <Quote load={value.load} previous={value.previous} />
+            root === "/dashboard/transporter/personal" ? (
+              <PersonalQuote load={value.load} previous={value.previous} />
+            ) : (
+              <Quote load={value.load} previous={value.previous} />
+            )
           ) : value.previous ? (
             <div className="cp-box">
               <p>
@@ -158,7 +164,7 @@ export function LoadDetail({ bidding }) {
         You can browse without a vehicle. To submit an offer, you need an
         available vehicle of the required category with enough registered
         capacity for the pickup date.
-        {root === "/dashboard/transporter/personal" && (
+        {!bidding && root === "/dashboard/transporter/personal" && (
           <Link className="green" to={root + "/vehicles"}>
             {" "}
             Add or update a vehicle
@@ -174,7 +180,84 @@ function localTime(value) {
   return new Date(Date.parse(value) + 5 * 3600000).toISOString().slice(0, 16);
 }
 
-function Quote({ load, previous }) {
+function PersonalQuote({ load, previous }) {
+  const { categories, cities } = useCarrier();
+  const {
+    value: vehicles,
+    notice,
+    reload,
+  } = useData((signal) => all("/users/me/vehicles", signal));
+  const [manage, setManage] = useState(false);
+  const date = load.pickup_date || localTime(load.pickup_start).slice(0, 10);
+  const category = categories.find((c) => c.id === load.category_id)?.label;
+  const sameType = vehicles?.filter((v) => v.category_id === load.category_id);
+  const enough = sameType?.filter(
+    (v) => Number(v.capacity_kg) >= Number(load.weight_kg),
+  );
+  const available = enough?.filter((v) => v.status === "available");
+  const match = available?.find(
+    (v) => v.available_from <= date && date < v.available_until,
+  );
+  const reason = !vehicles?.length
+    ? "No personal vehicle registered."
+    : !sameType.length
+      ? "No vehicle of the required category."
+      : !enough.length
+        ? "Registered capacity is below the shipment weight."
+        : !available.length
+          ? "Matching vehicles are marked unavailable."
+          : "No matching vehicle covers the pickup date.";
+
+  return (
+    <>
+      <section className="cp-box" aria-label="Vehicle check">
+        <h2>Vehicle for this offer</h2>
+        <p>
+          Required: {category} · at least {load.weight_kg} kg · {date} (PKT)
+        </p>
+        {notice || (
+          <>
+            <p role="status">
+              {match
+                ? "Vehicle details match. Reservations are checked when you submit."
+                : reason +
+                  " Add or edit your vehicle below. Your offer stays on this page."}
+            </p>
+            <div className="cp-actions my-3">
+              {match && (
+                <button onClick={() => setManage(!manage)}>
+                  {manage ? "Hide vehicles" : "Manage vehicles"}
+                </button>
+              )}
+              <button onClick={reload}>Recheck vehicles</button>
+            </div>
+            {(!match || manage) && (
+              <Scope.Provider
+                value={{
+                  base: "/users/me",
+                  vehicles,
+                  categories,
+                  cities,
+                  personal: true,
+                  reload,
+                }}
+              >
+                <p>
+                  Enter the actual registered capacity. Choose an end date after
+                  the pickup day.
+                </p>
+                <Assets page="vehicles" />
+              </Scope.Provider>
+            )}
+          </>
+        )}
+      </section>
+      <Quote load={load} previous={previous} vehicleReady={!!match} />
+    </>
+  );
+}
+
+function Quote({ load, previous, vehicleReady = true }) {
   const { quote, name, root } = useCarrier(),
     go = useNavigate();
   const [busy, setBusy] = useState(false),
@@ -189,7 +272,7 @@ function Quote({ load, previous }) {
   }, []);
   async function submit(e) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || !vehicleReady) return;
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     const body = {
       price_pkr: fields.amount.trim(),
@@ -224,7 +307,7 @@ function Quote({ load, previous }) {
       setBusy(false);
       set(
         {
-          403: "Offer blocked. Check your bidding permission and make sure an available vehicle matches the category, weight and pickup date.",
+          403: "Offer not sent. Check for overlapping reservations and confirm your carrier has bidding permission.",
           409: "This load may have closed or already have an offer. Check My offers.",
           422: "Check amount, timing and notes.",
         }[err.response?.status] || problem(err),
@@ -278,20 +361,27 @@ function Quote({ load, previous }) {
           </label>
         </div>
         <label>
-          Notes (optional)
+          Requirements for the customer (optional)
           <textarea
             name="message"
             defaultValue={previous?.message || ""}
             maxLength={1000}
-            placeholder="Leave out private contact information."
+            placeholder="For example, please provide loading staff at pickup."
           />
+          <small>
+            Visible to the customer before approval. Leave out private contact
+            details.
+          </small>
         </label>
         {error && (
           <p role="alert">
             {error} <Link to={root + "/offers"}>My offers</Link>
           </p>
         )}
-        <button className="btn mt-4">
+        {!vehicleReady && (
+          <p>Complete the vehicle check above to send your offer.</p>
+        )}
+        <button className="btn mt-4" disabled={!vehicleReady}>
           {busy
             ? "Submitting…"
             : previous
