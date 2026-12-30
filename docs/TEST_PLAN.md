@@ -110,11 +110,12 @@ Get-ChildItem ..\frontend-web\test-results\live-market\*.png
 The [runner](../backend/scripts/test_auth.py) creates a unique scratch database, applies migrations and grants, and seeds reference data and two fictional loads. [The API launcher](../backend/scripts/browser_market.py) uses an ephemeral loopback port. [The Edge test](../frontend-web/live-market.mjs) starts a dedicated Vite proxy and two isolated browser sessions. Both accounts register through the website and sign in through the real API. No login or marketplace response is mocked.
 
 1. Publish a fictional 500 kg shipment from Lahore to Faisalabad. Only the new shipment should appear. Its private address must stay hidden.
-2. Draft a price and loading requirements without a vehicle. Verify that submission is disabled. Register an available 600 kg Mazda on the offer page and verify the price and requirements survive. The backend suite separately verifies a direct request without a vehicle returns 403.
+2. Draft a price and loading requirements without a vehicle. Verify submission is enabled.
 3. Submit fictional PKR 1.25, revise to PKR 1.35 and check only the current offer is shown for approval. Confirm the requirements appear in comparison, confirmation and booking details. These small values test arithmetic and do not represent commercial rates.
-4. Dismiss the confirmation without a write. Confirm exactly once, reload both accounts and compare the accepted price and booking ID. Verify the shipment leaves the feed.
+4. Dismiss the confirmation without a write. Confirm exactly once, reload both accounts and compare the accepted price and booking ID. Verify the booking is confirmed with no vehicle.
+5. Register an available fictional 600 kg Mazda, schedule it and check both parties see scheduled. Verify the shipment leaves the feed.
 
-The runner removes the scratch database on exit. Screenshots in the ignored test-results folder are local evidence and may be overwritten by the next test run. This automated test covers personal transport through booking. The company dispatch, delivery and accounting steps of M01 remain separate.
+The runner removes the scratch database on exit. Screenshots in the ignored test-results folder are local evidence and may be overwritten by the next test run. This automated test covers personal transport through scheduling. The company dispatch, delivery and accounting steps of M01 remain separate.
 
 ## 6. Historical execution record
 

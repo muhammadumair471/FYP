@@ -34,7 +34,6 @@ async function setup(page, session, view) {
   };
   const state = {
     vehicles: [],
-    needsTruck: false,
     requests: [],
     keys: [],
     fail: false,
@@ -79,7 +78,6 @@ async function setup(page, session, view) {
       });
     if (path === "/marketplace/loads/shipment") return send(load);
     if (path === "/loads/shipment/offers") {
-      if (state.needsTruck && !state.vehicles.length) return send({}, 403);
       state.keys.push(req.headers()["idempotency-key"]);
       if (state.fail) return send({}, 503);
       state.offers = [
@@ -212,12 +210,11 @@ test("mobile company quote validation, retry and booking access", async ({
   expect(state.requests.some((r) => r.carrier === "private")).toBe(false);
 });
 
-test("Find loads uses the active carrier and supports personal vehicle setup", async ({
+test("Find loads uses the active carrier and allows quoting before vehicle registration", async ({
   page,
   sessionMock,
 }) => {
   const state = await setup(page, sessionMock, "personal/offers");
-  state.needsTruck = true;
   const find = page
     .getByRole("navigation", { name: "Main" })
     .getByText("Find loads");
@@ -225,7 +222,7 @@ test("Find loads uses the active carrier and supports personal vehicle setup", a
   await find.click();
   await expect(page).toHaveURL(root + "personal/loads");
   await page.getByText("Load #shipment").click();
-  await expect(page.getByText(/browse without a vehicle/)).toBeVisible();
+  await expect(page.getByText(/quote without a vehicle/)).toBeVisible();
   await page.getByText("Make an offer").click();
   await page.getByLabel("Offer amount").fill("1.25");
   await page.getByLabel("Estimated pickup").fill("2099-01-01T10:00");
@@ -234,18 +231,8 @@ test("Find loads uses the active carrier and supports personal vehicle setup", a
     .getByLabel(/Requirements for the customer/)
     .fill("Loading team needed");
   const submit = page.getByRole("button", { name: "Submit offer" });
-  await expect(submit).toBeDisabled();
-  await expect(page.getByText(/No personal vehicle registered/)).toBeVisible();
-  expect(state.offers).toHaveLength(0);
-  await page.getByText("Add vehicle", { exact: true }).click();
-  const form = page.getByRole("dialog");
-  await form.getByLabel("Registration").fill("TEST-01");
-  await form.getByLabel("Category").selectOption("van");
-  await form.getByLabel("Registered capacity").fill("1500");
-  await form.getByLabel("Current city").selectOption("a");
-  await form.getByLabel("Available from").fill("2098-12-31");
-  await form.getByLabel("Available until").fill("2099-01-02");
-  await form.getByText("Save").click();
+  expect(state.vehicles).toHaveLength(0);
+  await expect(page.getByText("Add vehicle")).toHaveCount(0);
   await expect(submit).toBeEnabled();
   await expect(page.getByLabel("Offer amount")).toHaveValue("1.25");
   await submit.click();
@@ -266,13 +253,6 @@ test("transporter sets a price and replaces the pending offer", async ({
   sessionMock,
 }) => {
   const state = await setup(page, sessionMock, "personal/loads");
-  state.vehicles.push({
-    category_id: "van",
-    capacity_kg: "1500",
-    status: "available",
-    available_from: "2098-12-31",
-    available_until: "2099-01-02",
-  });
   await page.getByText("Quote a price").click();
   await page.getByLabel("Offer amount").fill("2.35");
   await page.getByLabel("Estimated pickup").fill("2099-01-01T10:00");

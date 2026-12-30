@@ -140,11 +140,7 @@ export function LoadDetail({ bidding }) {
           {Date.parse(value.load.pickup_end) <= Date.now() ? (
             <p role="alert">The pickup window has closed.</p>
           ) : bidding ? (
-            root === "/dashboard/transporter/personal" ? (
-              <PersonalQuote load={value.load} previous={value.previous} />
-            ) : (
-              <Quote load={value.load} previous={value.previous} />
-            )
+            <Quote load={value.load} previous={value.previous} />
           ) : value.previous ? (
             <div className="cp-box">
               <p>
@@ -161,15 +157,8 @@ export function LoadDetail({ bidding }) {
         </>
       )}
       <p className="mt-4">
-        You can browse without a vehicle. To submit an offer, you need an
-        available vehicle of the required category with enough registered
-        capacity for the pickup date.
-        {!bidding && root === "/dashboard/transporter/personal" && (
-          <Link className="green" to={root + "/vehicles"}>
-            {" "}
-            Add or update a vehicle
-          </Link>
-        )}
+        You can quote without a vehicle. After customer approval, select a
+        matching vehicle to schedule pickup.
       </p>
     </>
   );
@@ -180,24 +169,61 @@ function localTime(value) {
   return new Date(Date.parse(value) + 5 * 3600000).toISOString().slice(0, 16);
 }
 
-function PersonalQuote({ load, previous }) {
-  const { categories, cities } = useCarrier();
+export function SchedulePickup({ booking, onScheduled }) {
+  const { categories, cities, schedule } = useCarrier();
+  const load = booking.terms;
+  const [selected, select] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const attempt = useRef({});
+  async function reserve(event) {
+    event.preventDefault();
+    if (busy || !match) return;
+    if (attempt.current.id !== selected)
+      attempt.current = { id: selected, key: crypto.randomUUID() };
+    setBusy(true);
+    setError("");
+    try {
+      await schedule(
+        booking.id,
+        {
+          vehicle_id: selected,
+          start_at: load.estimated_pickup,
+          end_at: load.estimated_delivery,
+        },
+        attempt.current.key,
+      );
+      onScheduled();
+    } catch (err) {
+      setBusy(false);
+      setError(
+        err.response?.status === 409
+          ? "Booking or vehicle availability changed. Refresh and check for overlapping trips."
+          : problem(err),
+      );
+    }
+  }
   const {
     value: vehicles,
     notice,
     reload,
   } = useData((signal) => all("/users/me/vehicles", signal));
   const [manage, setManage] = useState(false);
-  const date = load.pickup_date || localTime(load.pickup_start).slice(0, 10);
+  const date = localTime(load.estimated_pickup).slice(0, 10);
+  const last = localTime(
+    new Date(Date.parse(load.estimated_delivery) - 1).toISOString(),
+  ).slice(0, 10);
   const category = categories.find((c) => c.id === load.category_id)?.label;
   const sameType = vehicles?.filter((v) => v.category_id === load.category_id);
   const enough = sameType?.filter(
     (v) => Number(v.capacity_kg) >= Number(load.weight_kg),
   );
   const available = enough?.filter((v) => v.status === "available");
-  const match = available?.find(
-    (v) => v.available_from <= date && date < v.available_until,
-  );
+  const choices =
+    available?.filter(
+      (v) => v.available_from <= date && last < v.available_until,
+    ) || [];
+  const match = choices.some((v) => v.id === selected);
   const reason = !vehicles?.length
     ? "No personal vehicle registered."
     : !sameType.length
@@ -206,32 +232,55 @@ function PersonalQuote({ load, previous }) {
         ? "Registered capacity is below the shipment weight."
         : !available.length
           ? "Matching vehicles are marked unavailable."
-          : "No matching vehicle covers the pickup date.";
+          : "No matching vehicle covers the full trip.";
 
   return (
     <>
       <section className="cp-box" aria-label="Vehicle check">
-        <h2>Vehicle for this offer</h2>
+        <h2>Schedule pickup</h2>
         <p>
-          Required: {category} · at least {load.weight_kg} kg · {date} (PKT)
+          Required: {category} · at least {load.weight_kg} kg
+        </p>
+        <p>
+          {pk(load.estimated_pickup)} to {pk(load.estimated_delivery)}
         </p>
         {notice || (
           <>
-            <p role="status">
-              {match
-                ? "Vehicle details match. Reservations are checked when you submit."
-                : reason +
-                  " Add or edit your vehicle below. Your offer stays on this page."}
-            </p>
+            {choices.length ? (
+              <form onSubmit={reserve} className="cp-form">
+                <label>
+                  Vehicle for pickup
+                  <select
+                    required
+                    value={match ? selected : ""}
+                    disabled={busy}
+                    onChange={(e) => select(e.target.value)}
+                  >
+                    <option value="">Choose a vehicle</option>
+                    {choices.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.registration} · {v.capacity_kg} kg
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button className="btn" disabled={!match || busy}>
+                  {busy ? "Scheduling…" : "Schedule pickup"}
+                </button>
+              </form>
+            ) : (
+              <p role="status">{reason} Add or edit your vehicle below.</p>
+            )}
+            {error && <p role="alert">{error}</p>}
             <div className="cp-actions my-3">
-              {match && (
+              {choices.length > 0 && (
                 <button onClick={() => setManage(!manage)}>
                   {manage ? "Hide vehicles" : "Manage vehicles"}
                 </button>
               )}
               <button onClick={reload}>Recheck vehicles</button>
             </div>
-            {(!match || manage) && (
+            {(!choices.length || manage) && (
               <Scope.Provider
                 value={{
                   base: "/users/me",
@@ -244,7 +293,7 @@ function PersonalQuote({ load, previous }) {
               >
                 <p>
                   Enter the actual registered capacity. Choose an end date after
-                  the pickup day.
+                  the delivery day.
                 </p>
                 <Assets page="vehicles" />
               </Scope.Provider>
@@ -252,12 +301,11 @@ function PersonalQuote({ load, previous }) {
           </>
         )}
       </section>
-      <Quote load={load} previous={previous} vehicleReady={!!match} />
     </>
   );
 }
 
-function Quote({ load, previous, vehicleReady = true }) {
+function Quote({ load, previous }) {
   const { quote, name, root } = useCarrier(),
     go = useNavigate();
   const [busy, setBusy] = useState(false),
@@ -272,7 +320,7 @@ function Quote({ load, previous, vehicleReady = true }) {
   }, []);
   async function submit(e) {
     e.preventDefault();
-    if (busy || !vehicleReady) return;
+    if (busy) return;
     const fields = Object.fromEntries(new FormData(e.currentTarget));
     const body = {
       price_pkr: fields.amount.trim(),
@@ -307,7 +355,7 @@ function Quote({ load, previous, vehicleReady = true }) {
       setBusy(false);
       set(
         {
-          403: "Offer not sent. Check for overlapping reservations and confirm your carrier has bidding permission.",
+          403: "Offer not sent. Check your carrier’s bidding permission and load access.",
           409: "This load may have closed or already have an offer. Check My offers.",
           422: "Check amount, timing and notes.",
         }[err.response?.status] || problem(err),
@@ -378,10 +426,7 @@ function Quote({ load, previous, vehicleReady = true }) {
             {error} <Link to={root + "/offers"}>My offers</Link>
           </p>
         )}
-        {!vehicleReady && (
-          <p>Complete the vehicle check above to send your offer.</p>
-        )}
-        <button className="btn mt-4" disabled={!vehicleReady}>
+        <button className="btn mt-4">
           {busy
             ? "Submitting…"
             : previous

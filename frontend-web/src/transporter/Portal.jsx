@@ -16,7 +16,7 @@ import { all, useData, Badge, Empty, pk, Seed } from "../customer/shared";
 import { money } from "../utils/format";
 import Assets from "../fleet/Assets";
 import { Scope } from "../fleet/shared";
-import { Filters, LoadDetail, Shipment } from "./Loads";
+import { Filters, LoadDetail, Shipment, SchedulePickup } from "./Loads";
 import "../customer/portal.css";
 
 import { Context, useCarrier } from "./carrier";
@@ -71,6 +71,10 @@ function Portal({ group }) {
     }
     return data;
   }
+  const schedule = (id, data, key) =>
+    api.post("/bookings/" + id + "/personal-service", data, {
+      headers: { ...headers, "Idempotency-Key": key },
+    });
   const quote = (id, data, key, previous) => {
     const url = previous
       ? "/offers/" + previous.id + "/revisions"
@@ -107,7 +111,7 @@ function Portal({ group }) {
         ))}
       </div>
       {notice || (
-        <Context.Provider value={{ ...value, root, read, quote }}>
+        <Context.Provider value={{ ...value, root, read, quote, schedule }}>
           <Routes key={pathname}>
             <Route
               path="overview"
@@ -336,7 +340,12 @@ function Records({ kind, filters, compact, grouped }) {
                 <div className="cp-actions">
                   <b>{money(item.agreed_pkr)}</b>
                   <Badge state={item.status} />
-                  <b>Trip status →</b>
+                  <b>
+                    {item.status === "confirmed" && root.endsWith("/personal")
+                      ? "Select vehicle · "
+                      : ""}
+                    Trip status →
+                  </b>
                 </div>
               </Link>
             ),
@@ -400,6 +409,19 @@ function Trip() {
             </p>
             <p>Estimated delivery {pk(value.terms.estimated_delivery)}</p>
           </div>
+          {value.status === "confirmed" &&
+            value.cancellation !== "requested" &&
+            (root.endsWith("/personal") ? (
+              value.terms.estimated_pickup &&
+              value.terms.estimated_delivery && (
+                <SchedulePickup key={id} booking={value} onScheduled={reload} />
+              )
+            ) : (
+              <p>
+                Have your fleet owner or dispatcher assign a vehicle and driver
+                on the dispatch board.
+              </p>
+            ))}
           <h2>Booking history</h2>
           {value.events.length ? (
             <ol className="cp-box cp-timeline">

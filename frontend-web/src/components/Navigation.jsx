@@ -100,8 +100,8 @@ export default function Navigation() {
               required vehicle category.
             </p>
             <p>
-              Transporters can browse without a truck. A matching available
-              vehicle is required to submit an offer.
+              Transporters can quote without a truck. Select a matching vehicle
+              after approval to schedule pickup.
             </p>
             <p>
               Customers compare offers, confirm one booking and follow progress.

@@ -244,19 +244,13 @@ class BookingTests(OfferCase):
             self.assertEqual(response.json()["error"]["code"], "OFFER_STALE")
         self.assertEqual((await self.accept(payment_mode="card")).status_code, 422)
         await self.call(self.user, "PATCH", self.vehicle, 200, {"capacity_kg": "1.00"})
-        self.assertEqual((await self.accept()).status_code, 409)
-        self.assertEqual(
-            (await self.call(self.customer, "GET", "loads/" + self.load, 200))[
-                "status"
-            ],
-            "open",
-        )
-        self.assertEqual(
-            (await self.call(self.customer, "GET", self.path, 200))["items"][0][
-                "status"
-            ],
-            "submitted",
-        )
+        path = await self.confirm()
+        endpoint = path + "/personal-service"
+        missing = {k: v for k, v in self.schedule.items() if k != "vehicle_id"}
+        self.assertEqual((await self.post(endpoint, missing)).status_code, 422)
+        self.assertEqual((await self.post(endpoint, self.schedule)).status_code, 409)
+        booking = await self.call(self.customer, "GET", path, 200)
+        self.assertEqual(booking["status"], "confirmed")
 
     async def test_arrangements_and_progress(self):
         path = await self.confirm()

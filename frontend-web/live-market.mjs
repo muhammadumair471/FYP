@@ -102,24 +102,8 @@ try {
     await field(t, "message").fill(requirements);
   };
   await offer("1.25");
-  await expect(t.getByText(/No personal vehicle registered/)).toBeVisible();
-  await expect(t.getByRole("button", { name: "Submit offer" })).toBeDisabled();
-  console.log(step, "OK, offer blocked until matching truck");
-  step = "register available truck";
-  await click(t, "Add vehicle");
-  await field(t, "registration").fill("TEST-" + randomUUID().slice(0, 8));
-  await field(t, "category_id").selectOption({ label: "Mazda" });
-  await field(t, "city_id").selectOption({ label: "Lahore" });
-  await field(t, "capacity_kg").fill("600");
-  await field(t, "available_from").fill(day);
-  await field(t, "available_until").fill(
-    new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
-  );
-  await click(t, "Save");
-  await t.getByText(/Vehicle details match/).waitFor();
-  await capture(t, "vehicle");
-  console.log(step, "OK");
-  step = "submit offer";
+  await expect(t.getByText("Add vehicle")).toHaveCount(0);
+  step = "submit offer without vehicle";
   await expect(field(t, "amount")).toHaveValue("1.25");
   await expect(field(t, "message")).toHaveValue(requirements);
   await t.getByRole("button", { name: "Submit offer" }).click();
@@ -164,6 +148,28 @@ try {
   await expect(t.locator("main")).toContainText("PKR 1.35");
   await expect(t.locator("main")).toContainText("confirmed");
   await capture(t, "transporter-booking");
+  await expect(t.getByText(/No personal vehicle registered/)).toBeVisible();
+  step = "register available truck";
+  await click(t, "Add vehicle");
+  await field(t, "registration").fill("TEST-" + randomUUID().slice(0, 8));
+  await field(t, "category_id").selectOption({ label: "Mazda" });
+  await field(t, "city_id").selectOption({ label: "Lahore" });
+  await field(t, "capacity_kg").fill("600");
+  await field(t, "available_from").fill(day);
+  await field(t, "available_until").fill(
+    new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
+  );
+  await click(t, "Save");
+  const picker = t.getByLabel("Vehicle for pickup");
+  await picker.selectOption({ index: 1 });
+  await capture(t, "vehicle");
+  step = "reserve truck after approval";
+  await t.getByRole("button", { name: "Schedule pickup" }).click();
+  await t.locator(".cp-state.scheduled").waitFor();
+  await c.reload();
+  await c.locator(".cp-state.scheduled").first().waitFor();
+  console.log(step, "OK, both parties see scheduled");
+
   await t.goto(carrier + "/loads");
   await t.getByText(/No open loads/).waitFor();
   expect(approvals).toBe(1);

@@ -10,7 +10,7 @@ from scripts.seed_demo import demo_id
 
 
 class OfferTests(OfferCase):
-    async def test_browse_without_vehicle_but_require_one_to_quote(self):
+    async def test_browse_and_quote_without_vehicle(self):
         _, user = await self.account()
         profile = await self.call(
             user, "POST", "users/me/roles", 200, {"role": "transporter"}
@@ -20,13 +20,15 @@ class OfferTests(OfferCase):
             "X-Carrier-Id": profile["personal_carrier_id"],
         }
         response = await self.client.get(
-            "loads", headers=headers, params={"category_id": self.payload["category_id"]}
+            "loads",
+            headers=headers,
+            params={"category_id": self.payload["category_id"]},
         )
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual([r["id"] for r in response.json()["items"]], [self.load])
-        self.assertEqual((await self.post(headers=headers)).status_code, 403)
+        self.assertEqual((await self.post(headers=headers)).status_code, 201)
         offers = await self.call(self.customer, "GET", self.path, 200)
-        self.assertEqual(offers["items"], [])
+        self.assertEqual(offers["items"][0]["price_pkr"], self.body["price_pkr"])
         self.assertEqual((await self.post()).status_code, 201)
 
     async def test_demo_shipments_are_not_marketplace_inventory(self):
@@ -48,7 +50,7 @@ class OfferTests(OfferCase):
         _, mine, _ = await self.transporter(user=self.customer)
         self.assertEqual((await self.post(headers=mine)).status_code, 403)
         await self.call(self.user, "PATCH", self.vehicle, 200, {"capacity_kg": "2000"})
-        self.assertEqual((await self.post()).status_code, 403)
+        self.assertEqual((await self.post()).status_code, 201)
         await self.call(
             self.user,
             "PATCH",
@@ -56,7 +58,10 @@ class OfferTests(OfferCase):
             200,
             {"capacity_kg": "2500", "status": "unavailable"},
         )
-        self.assertEqual((await self.post()).status_code, 403)
+        self.assertEqual(
+            (await self.post("loads/" + await self.publish() + "/offers")).status_code,
+            201,
+        )
 
     async def test_invalid_amount_currency_and_estimates(self):
         for value in [
@@ -233,7 +238,9 @@ class OfferTests(OfferCase):
         third = await search(cursor=second.json()["next_cursor"])
         self.assertEqual(third.json()["items"][0]["id"], heavy)
         self.assertIsNone(third.json()["next_cursor"])
-        self.assertEqual((await self.post("loads/" + heavy + "/offers")).status_code, 403)
+        self.assertEqual(
+            (await self.post("loads/" + heavy + "/offers")).status_code, 201
+        )
         tied = await self.publish(weight_kg="1200")
         first_tie = (await search(max_weight_kg="1200")).json()
         second_tie = (

@@ -74,8 +74,7 @@ export function Form({
       </Text>
       {load && (
         <Text style={s.sub}>
-          Submitting an offer requires an available vehicle matching the category,
-          weight and pickup date.
+          Quote without a vehicle. After customer approval, schedule a matching vehicle on the web.
         </Text>
       )}
       {draft ? (

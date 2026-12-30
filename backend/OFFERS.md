@@ -40,13 +40,13 @@ Both quote lists support sort=price_asc, price_desc or newest, and status=submit
 
 The amount field is price_pkr with up to 14 whole digits and two decimal places. Currency defaults to PKR and no other currency is accepted. estimated_pickup and estimated_delivery require timezone offsets. Pickup must be in the future and within the load's window, excluding its end. Delivery must follow pickup. The optional message field holds notes of up to 1,000 characters. Keep private contact information out of notes.
 
-Discovery requires carrier authority but no vehicle. Submission and revision check available registered capacity, category, pickup date and overlapping reservations or vehicle blocks. Weight filters are inclusive and cannot override eligibility. A quote does not reserve a vehicle. Neither the customer nor a carrier company that includes that customer can bid on the shipment. A company shares one active quote across authorized representatives. A fresh bid after withdrawal continues revision numbering. Customer cancellation closes submitted offers. Continue with [offer acceptance and offline arrangements](BOOKINGS.md). Notification delivery and online payment processing are outside this increment.
+Discovery, submission and revision require carrier authority. Weight filters are inclusive. From migration 0017, a transporter may submit a price, timing and requirements before registering a vehicle. Approval confirms the booking. Scheduling checks vehicle ownership, capacity, category, availability and conflicts. Neither the customer nor a carrier company that includes that customer can bid on the shipment. A company shares one active quote across authorized representatives. A fresh bid after withdrawal continues revision numbering. Customer cancellation closes submitted offers. Continue with [offer acceptance and offline arrangements](BOOKINGS.md). Notification delivery and online payment processing are outside this increment.
 
 Expect 401 for missing authentication, 403 for insufficient carrier authority or eligibility, 404 for inaccessible quotes or shipments, 409 for duplicate or stale submissions and closed loads, and 422 for invalid request data. Database-backed audit entries, replay snapshots and outbox events commit with changes.
 
 ## PowerShell examples with fictional data
 
-Use two separate local test accounts. The customer needs an open future shipment from the [load posting guide](LOADS.md). The transporter needs an [available vehicle](FLEET.md) matching the shipment category, weight and pickup date. Only run the write example against fictional data on your own test server. It creates a quote and locks further edits to that load. No online payment takes place.
+Use two separate local test accounts. The customer needs an open future shipment from the [load posting guide](LOADS.md). The transporter needs bidding permission. Only run the write example against fictional data on your own test server. It creates a quote and locks further edits to that load. No online payment takes place.
 
 ~~~powershell
 $base = 'http://127.0.0.1:8000/api/v1'
