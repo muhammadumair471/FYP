@@ -29,6 +29,13 @@ class OfferTests(OfferCase):
         self.assertEqual(offers["items"], [])
         self.assertEqual((await self.post()).status_code, 201)
 
+    async def test_demo_shipments_are_not_marketplace_inventory(self):
+        for key in ("load-0", "load-1"):
+            path = "loads/" + str(demo_id(key))
+            detail = await self.client.get("marketplace/" + path, headers=self.headers)
+            self.assertEqual(detail.status_code, 404)
+            self.assertEqual((await self.post(path + "/offers")).status_code, 404)
+
     async def test_permissions_and_capacity(self):
         denied = await self.post(
             headers={**self.headers, "Authorization": "Bearer " + self.customer}

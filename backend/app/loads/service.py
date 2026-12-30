@@ -3,7 +3,7 @@
 import hmac
 import json
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, Response
@@ -16,6 +16,13 @@ from app.loads.schemas import Cancelled, Listing, Photo, Shipment
 from app.models import Load, LoadImage, Location, VehicleCategory
 
 PK = ZoneInfo("Asia/Karachi")
+
+# Stable fictional fixtures from scripts.seed_demo. Keep history intact and
+# exclude these records before pagination, even on a freshly seeded database.
+DEMO_LOAD_IDS = tuple(
+    uuid5(NAMESPACE_URL, f"https://demo.invalid/dispatch-ai/load-{index}")
+    for index in (0, 1)
+)
 
 
 class Loads:
@@ -51,7 +58,13 @@ class Loads:
             result.status = "expired"
         return result
 
+    @staticmethod
+    def require_market_load(lid):
+        if lid in DEMO_LOAD_IDS:
+            raise HTTPException(404)
+
     def listing(self, lid):
+        self.require_market_load(lid)
         row = (
             self.db.execute(
                 text("SELECT * FROM dispatch_auth.browse_freight(:carrier) WHERE id=:id"),
@@ -72,6 +85,8 @@ class Loads:
         if self.carrier:
             source = "dispatch_auth.browse_freight(:carrier)"
             values["carrier"] = self.carrier
+            where.append("id <> ALL(CAST(:demo_ids AS uuid[]))")
+            values["demo_ids"] = list(DEMO_LOAD_IDS)
             model = Listing
         elif lid:
             self.owned(lid)

@@ -15,7 +15,7 @@ from app.database.session import postgres_url
 from scripts.database import MigrationSettings
 
 
-def main(*, live_routes=False):
+def main(*, live_routes=False, live_market=False):
     app = postgres_url(settings.database_url)
     owner = postgres_url(MigrationSettings().migration_database_url)
     if (
@@ -66,7 +66,10 @@ def main(*, live_routes=False):
             run("alembic", "check")
             run("scripts.grant_runtime")
             run("scripts.seed_demo", "--fictional")
-            if live_routes:
+            if live_market:
+                env["CORS_ORIGINS"] = '["http://127.0.0.1:15173"]'
+                run("scripts.browser_market")
+            elif live_routes:
                 run("scripts.routing_cities")
                 run("unittest", "discover", "-s", "tests", "-p", "live_routes.py", "-v")
             else:
@@ -79,7 +82,13 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--live-market",
+        action="store_true",
+        help="Register two accounts and book a fictional load through Edge and PostgreSQL",
+    )
+    mode.add_argument(
         "--live-routes",
         action="store_true",
         help="Run the optional online Edge routing check instead of the offline suite",

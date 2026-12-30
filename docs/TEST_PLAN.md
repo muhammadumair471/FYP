@@ -96,7 +96,27 @@ $env:EXPO_PUBLIC_API_URL = "http://${pc}:8000/api/v1"
 npm.cmd start
 ```
 
-## 5. Execution record for this revision
+## 5. Live marketplace browser regression
+
+Run on the configured Windows development machine with the local PostgreSQL cluster running, the backend virtual environment, frontend dependencies, Node and Microsoft Edge installed. Keep loopback port 15173 free. No shared login or running web server is needed.
+
+~~~powershell
+Set-Location 'C:\Users\umair\Desktop\FYP\dispatch-ai\backend'
+.\.venv\Scripts\python.exe -m scripts.test_auth --live-market
+if ($LASTEXITCODE) { throw 'Live marketplace workflow failed' }
+Get-ChildItem ..\frontend-web\test-results\live-market\*.png
+~~~
+
+The [runner](../backend/scripts/test_auth.py) creates a unique scratch database, applies migrations and grants, and seeds reference data and two fictional loads. [The API launcher](../backend/scripts/browser_market.py) uses an ephemeral loopback port. [The Edge test](../frontend-web/live-market.mjs) starts a dedicated Vite proxy and two isolated browser sessions. Both accounts register through the website and sign in through the real API. No login or marketplace response is mocked.
+
+1. Publish a fictional 500 kg shipment from Lahore to Faisalabad. Only the new shipment should appear. Its private address must stay hidden.
+2. Try an offer without a vehicle. The expected 403 confirms browsing and bidding have different rules. Register an available 600 kg Mazda.
+3. Submit fictional PKR 1.25, revise to PKR 1.35 and check only the current offer is shown for approval. These small values test arithmetic and do not represent commercial rates.
+4. Dismiss the confirmation without a write. Confirm exactly once, reload both accounts and compare the accepted price and booking ID. Verify the shipment leaves the feed.
+
+The runner removes the scratch database on exit. Screenshots in the ignored test-results folder are local evidence and may be overwritten by the next test run. This automated test covers personal transport through booking. The company dispatch, delivery and accounting steps of M01 remain separate.
+
+## 6. Historical execution record
 
 | Executed | Result |
 | --- | --- |

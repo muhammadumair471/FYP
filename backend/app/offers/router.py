@@ -31,6 +31,7 @@ def carrier_quotes(
 def submit_quote(
     load_id: UUID, body: Quote, carrier: Carrier, retry: Retry
 ) -> OfferView:
+    carrier.require_market_load(load_id)
     return Offers(carrier).write("submit", retry, load_id, body)
 
 
