@@ -216,7 +216,10 @@ export function Offers({ catalog }) {
         reload={reload}
       />
       <div className="cp-between">
-        <p>Prices in PKR · All times in Pakistan</p>
+        <p>
+          Review transporter prices in PKR and approve one offer to book. Times
+          are in Pakistan time.
+        </p>
         <select
           aria-label="Sort offers"
           value={sort}
@@ -261,7 +264,7 @@ export function Offers({ catalog }) {
             o.estimated_pickup &&
             new Date(o.estimated_pickup) > new Date() ? (
               <button className="btn" onClick={() => select(o)}>
-                Accept offer
+                Approve offer
               </button>
             ) : (
               <span>Unavailable</span>
@@ -278,7 +281,7 @@ export function Offers({ catalog }) {
       {selected && (
         <Confirm
           title="Confirm booking?"
-          label="Confirm acceptance"
+          label="Confirm approval"
           close={() => select(null)}
           submit={async (key) => {
             const b = await post(
@@ -297,6 +300,8 @@ export function Offers({ catalog }) {
             {selected.carrier_name} · {money(selected.price_pkr)}
           </b>
           <p>Pickup {pk(selected.estimated_pickup)}</p>
+          <p>Delivery {pk(selected.estimated_delivery)}</p>
+          {selected.message && <p>{selected.message}</p>}
           <p>
             This closes competing offers. Arrange payment directly with the
             transporter.

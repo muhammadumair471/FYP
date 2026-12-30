@@ -87,9 +87,19 @@ async function setup(page, session, view) {
           ...req.postDataJSON(),
           carrier_id: carrier,
           id: "quote",
+          revision: 1,
           load_id: load.id,
           status: "submitted",
         },
+      ];
+      return send(state.offers[0], 201);
+    }
+    if (path === "/offers/quote/revisions") {
+      const body = req.postDataJSON();
+      if (body.expected_revision !== 1 || carrier !== "solo")
+        return send({}, 409);
+      state.offers = [
+        { ...state.offers[0], ...body, id: "updated", revision: 2 },
       ];
       return send(state.offers[0], 201);
     }
@@ -242,4 +252,29 @@ test("Find loads uses the active carrier and supports personal vehicle setup", a
   await page.getByText("Company firm").click();
   await expect(page.getByText("Load #shipment")).toBeVisible();
   expect(state.requests.at(-1).carrier).toBe("business");
+});
+
+test("transporter sets a price and replaces the pending offer", async ({
+  page,
+  sessionMock,
+}) => {
+  const state = await setup(page, sessionMock, "personal/loads");
+  await page.getByText("Quote a price").click();
+  await page.getByLabel("Offer amount").fill("2.35");
+  await page.getByLabel("Estimated pickup").fill("2099-01-01T10:00");
+  await page.getByLabel("Estimated delivery").fill("2099-01-01T15:00");
+  await page.getByRole("button", { name: "Submit offer" }).click();
+  await expect(page.getByText("Awaiting customer approval")).toBeVisible();
+  await page.getByText("Revise offer").click();
+  await expect(page.getByLabel("Offer amount")).toHaveValue("2.35");
+  await expect(page.getByLabel("Estimated pickup")).toHaveValue(
+    "2099-01-01T10:00",
+  );
+  await page.getByLabel("Offer amount").fill("2.45");
+  await page.getByText("Send revised offer").click();
+  await expect(page.getByText("Awaiting customer approval")).toBeVisible();
+  expect(state.offers[0]).toMatchObject({
+    price_pkr: "2.45",
+    expected_revision: 1,
+  });
 });

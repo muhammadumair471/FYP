@@ -86,12 +86,8 @@ function List({ catalog, booking = false, recent = false }) {
           {value.items.map((item) => {
             const load = booking ? item.terms : item;
             return (
-              <Link
-                key={item.id}
-                className="cp-row"
-                to={root + "/" + section + "/" + item.id}
-              >
-                <div>
+              <article key={item.id} className="cp-row">
+                <Link to={root + "/" + section + "/" + item.id}>
                   <RouteName load={load} catalog={catalog} />
                   <Seed id={item.load_id || item.id} />
                   <p>
@@ -100,13 +96,23 @@ function List({ catalog, booking = false, recent = false }) {
                       ? Number(load.weight_kg).toLocaleString("en-US") + " kg"
                       : "Weight pending"}
                   </p>
-                </div>
+                </Link>
                 <div className="cp-actions">
                   {booking && <b>{money(item.agreed_pkr)}</b>}
                   <Badge state={item.status} />
-                  <ChevronRight />
+                  <Link to={root + "/" + section + "/" + item.id}>
+                    Details <ChevronRight />
+                  </Link>
+                  {!booking && item.status === "open" && (
+                    <Link
+                      className="btn"
+                      to={root + "/loads/" + item.id + "/offers"}
+                    >
+                      Review offers
+                    </Link>
+                  )}
                 </div>
-              </Link>
+              </article>
             );
           })}
           {!recent && (

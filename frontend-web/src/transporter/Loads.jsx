@@ -1,3 +1,4 @@
+import { money } from "../utils/format";
 import RoadMap from "../components/RoadMap";
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -123,7 +124,7 @@ export function LoadDetail({ bidding }) {
       status: "submitted",
       limit: 1,
     });
-    return { load, submitted: offers.items.length > 0 };
+    return { load, previous: offers.items[0] };
   });
   return (
     <>
@@ -134,15 +135,18 @@ export function LoadDetail({ bidding }) {
           <div className="cp-box">
             <Shipment load={value.load} id={id} detail />
           </div>
-          {value.submitted ? (
-            <p>
-              This carrier already has an active offer.{" "}
-              <Link to={root + "/offers"}>My offers</Link>
-            </p>
-          ) : Date.parse(value.load.pickup_end) <= Date.now() ? (
+          {Date.parse(value.load.pickup_end) <= Date.now() ? (
             <p role="alert">The pickup window has closed.</p>
           ) : bidding ? (
-            <Quote load={value.load} />
+            <Quote load={value.load} previous={value.previous} />
+          ) : value.previous ? (
+            <div className="cp-box">
+              <p>
+                This carrier already has an active offer.{" "}
+                {money(value.previous.price_pkr)} is awaiting customer approval.
+              </p>
+              <Link to={root + path + "/offer"}>Revise offer</Link>
+            </div>
           ) : (
             <Link className="btn" to={root + path + "/offer"}>
               Make an offer
@@ -156,14 +160,21 @@ export function LoadDetail({ bidding }) {
         capacity for the pickup date.
         {root === "/dashboard/transporter/personal" && (
           <Link className="green" to={root + "/vehicles"}>
-            {" "}Add or update a vehicle
+            {" "}
+            Add or update a vehicle
           </Link>
         )}
       </p>
     </>
   );
 }
-function Quote({ load }) {
+// datetime-local has no offset. Display the existing estimate in Pakistan time.
+function localTime(value) {
+  if (!value) return "";
+  return new Date(Date.parse(value) + 5 * 3600000).toISOString().slice(0, 16);
+}
+
+function Quote({ load, previous }) {
   const { quote, name, root } = useCarrier(),
     go = useNavigate();
   const [busy, setBusy] = useState(false),
@@ -207,7 +218,7 @@ function Quote({ load }) {
     setBusy(true);
     set("");
     try {
-      await quote(load.id, body, attempt.current.key);
+      await quote(load.id, body, attempt.current.key, previous);
       if (mounted.current) go(root + "/offers", { replace: true });
     } catch (err) {
       setBusy(false);
@@ -222,30 +233,55 @@ function Quote({ load }) {
   }
   return (
     <form className="cp-box cp-form" onSubmit={submit}>
-      <h2>Quote for {name}</h2>
+      <h2>
+        {previous ? "Revise offer" : "Set your price"} · {name}
+      </h2>
+      {previous && (
+        <p>
+          Your current offer is {money(previous.price_pkr)}. Sending a revision
+          replaces it.
+        </p>
+      )}
       <p>
-        Submitting a quote does not reserve a vehicle. Payment is arranged
-        directly.
+        Enter your total price for this load. The customer must approve your
+        offer before a booking is created. Payment is arranged directly.
       </p>
       <fieldset disabled={busy}>
         <label>
           Offer amount (PKR)
-          <input name="amount" inputMode="decimal" required maxLength={17} />
+          <input
+            name="amount"
+            defaultValue={previous?.price_pkr}
+            inputMode="decimal"
+            required
+            maxLength={17}
+          />
         </label>
         <div className="cp-grid">
           <label>
             Estimated pickup (PKT)
-            <input type="datetime-local" required name="pickup" />
+            <input
+              type="datetime-local"
+              required
+              name="pickup"
+              defaultValue={localTime(previous?.estimated_pickup)}
+            />
           </label>
           <label>
             Estimated delivery (PKT)
-            <input type="datetime-local" required name="delivery" />
+            <input
+              type="datetime-local"
+              required
+              name="delivery"
+              defaultValue={localTime(previous?.estimated_delivery)}
+            />
           </label>
         </div>
         <label>
           Notes (optional)
           <textarea
             name="message"
+            defaultValue={previous?.message || ""}
             maxLength={1000}
             placeholder="Leave out private contact information."
           />
@@ -256,7 +292,11 @@ function Quote({ load }) {
           </p>
         )}
         <button className="btn mt-4">
-          {busy ? "Submitting…" : "Submit offer"}
+          {busy
+            ? "Submitting…"
+            : previous
+              ? "Send revised offer"
+              : "Submit offer"}
         </button>
       </fieldset>
     </form>

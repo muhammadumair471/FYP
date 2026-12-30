@@ -8,6 +8,14 @@ Sign in with a transporter account separate from the posting customer. Browse fi
 
 Open **Available loads → Refresh loads**. Clear any filters. Published, open, unexpired customer shipments appear regardless of vehicle registration, category or capacity unless you apply filters. Self and own-company listings remain excluded. A customer or their own carrier company cannot bid on that shipment. Old browser samples and demo activity are disconnected. No browser-only data is uploaded or deleted.
 
+## Send a price to the customer
+
+Choose **Available loads → Quote a price**. Enter your own total in PKR, pickup inside the published window and a later delivery time in Pakistan time. Add optional notes without contact details. Select **Submit offer**. A matching vehicle is required. The pending price appears in **My offers** under **Awaiting customer approval**.
+
+To change a pending price choose **Revise offer**, check the prefilled times, enter the new amount and select **Send revised offer**. The server checks the revision and vehicle again. Refresh if the offer changed or the customer already booked. A submitted price does not create a booking or take payment.
+
+After approval, reopen **My offers** to see the accepted status and open **Bookings**. The customer approves one price and competing offers close.
+
 ## Windows PowerShell
 
 With the configured local database running, start each missing server in a separate terminal. Skip processes already serving these ports.

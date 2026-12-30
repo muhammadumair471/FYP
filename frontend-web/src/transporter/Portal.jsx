@@ -71,10 +71,18 @@ function Portal({ group }) {
     }
     return data;
   }
-  const quote = (id, data, key) =>
-    api.post("/loads/" + id + "/offers", data, {
-      headers: { ...headers, "Idempotency-Key": key },
-    });
+  const quote = (id, data, key, previous) => {
+    const url = previous
+      ? "/offers/" + previous.id + "/revisions"
+      : "/loads/" + id + "/offers";
+    return api.post(
+      url,
+      previous ? { ...data, expected_revision: previous.revision } : data,
+      {
+        headers: { ...headers, "Idempotency-Key": key },
+      },
+    );
+  };
   return (
     <main className="customer wrap">
       <div className="cp-between">
@@ -106,9 +114,7 @@ function Portal({ group }) {
               element={
                 <>
                   <h1>Transporter dashboard</h1>
-                  <p>
-                    Browse open shipments and track your quotes and trips.
-                  </p>
+                  <p>Browse open shipments and track your quotes and trips.</p>
                   <Board kind="loads" compact />
                   <Board kind="offers" compact />
                   <Board kind="bookings" compact />
@@ -263,11 +269,9 @@ function Records({ kind, filters, compact, grouped }) {
               <p>No {heading} bookings.</p>
             ) : (
               <Empty>
-                {kind === "loads" ? (
-                  "No open loads found. Clear filters or refresh to check for new shipments."
-                ) : (
-                  "No offers found."
-                )}
+                {kind === "loads"
+                  ? "No open loads found. Clear filters or refresh to check for new shipments."
+                  : "No offers found."}
               </Empty>
             ))}
           {value.items.map((item) =>
@@ -287,34 +291,48 @@ function Records({ kind, filters, compact, grouped }) {
                 <div className="cp-actions">
                   <Badge state={item.status} />
                   {item.status === "submitted" && (
-                    <Link to={root + "/loads/" + item.load_id}>View load</Link>
+                    <>
+                      <span>Awaiting customer approval</span>
+                      <Link to={root + "/loads/" + item.load_id}>
+                        View load
+                      </Link>
+                      <Link to={root + "/loads/" + item.load_id + "/offer"}>
+                        Revise offer
+                      </Link>
+                    </>
                   )}
                   {item.status === "accepted" && (
                     <Link to={root + "/bookings"}>Bookings</Link>
                   )}
                 </div>
               </div>
+            ) : kind === "loads" ? (
+              <article className="cp-row" key={item.id}>
+                <Link to={root + "/loads/" + item.id}>
+                  <Shipment load={item} id={item.id} />
+                </Link>
+                <div className="cp-actions">
+                  <Badge state={item.status} />
+                  <Link to={root + "/loads/" + item.id}>Details →</Link>
+                  <Link
+                    className="btn"
+                    to={root + "/loads/" + item.id + "/offer"}
+                  >
+                    Quote a price
+                  </Link>
+                </div>
+              </article>
             ) : (
               <Link
                 key={item.id}
                 className="cp-row"
-                to={
-                  root +
-                  "/" +
-                  kind +
-                  "/" +
-                  item.id +
-                  (item.terms ? "/status" : "")
-                }
+                to={root + "/bookings/" + item.id + "/status"}
               >
-                <Shipment
-                  load={item.terms || item}
-                  id={item.load_id || item.id}
-                />
+                <Shipment load={item.terms} id={item.load_id} />
                 <div className="cp-actions">
-                  {item.terms && <b>{money(item.agreed_pkr)}</b>}
+                  <b>{money(item.agreed_pkr)}</b>
                   <Badge state={item.status} />
-                  <b>{item.terms ? "Trip status" : "Details"} →</b>
+                  <b>Trip status →</b>
                 </div>
               </Link>
             ),

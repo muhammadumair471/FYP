@@ -148,6 +148,10 @@ test("private comparison confirms exact terms and shows booking progress", async
 }) => {
   let accepts = 0;
   await start(page, sessionMock, async (path, req, send) => {
+    if (path === "/users/me/loads") {
+      await send({ items: [load] });
+      return true;
+    }
     if (path === "/offers/quote/accept") {
       accepts++;
       expect(req.postDataJSON()).toEqual({
@@ -173,14 +177,17 @@ test("private comparison confirms exact terms and shows booking progress", async
       return true;
     }
   });
-  await page.goto(root + "/loads/shipment/offers");
+  await page.goto(root + "/loads");
+  await page.getByText("Review offers").click();
   await expect(page.getByText(/Company verification/)).toContainText("pending");
   await expect(page.locator("body")).not.toContainText("do-not-display");
-  await page.getByText("Accept offer").click();
+  await page.getByText("Approve offer").click();
   await page.getByText("Go back").click();
   expect(accepts).toBe(0);
-  await page.getByText("Accept offer").click();
-  await page.getByText("Confirm acceptance").click();
+  await page.getByText("Approve offer").click();
+  await expect(page.getByRole("dialog")).toContainText("PKR 1.25");
+  await expect(page.getByRole("dialog")).toContainText("Delivery");
+  await page.getByText("Confirm approval").click();
   await page.getByText("Trip status").click();
   await expect(page.locator(".cp-timeline")).toContainText("confirmed");
   expect(accepts).toBe(1);
